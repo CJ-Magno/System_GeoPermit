@@ -1,0 +1,11 @@
+<?php
+namespace App\Models;
+use Illuminate\Database\Eloquent\Model;
+class PermitFinding extends Model {
+    protected $primaryKey = 'finding_id';
+    protected $fillable = ['permit_id','check_id','severity','description','status','reported_by','reported_at','resolved_by','resolved_at','resolution_notes'];
+    protected $casts = ['reported_at' => 'datetime', 'resolved_at' => 'datetime'];
+    public function reporter() { return $this->belongsTo(User::class, 'reported_by', 'user_id'); }
+    public function resolver() { return $this->belongsTo(User::class, 'resolved_by', 'user_id'); }
+    public function getReportedByAttribute(): string { return $this->reporter ? $this->reporter->first_name.' '.$this->reporter->last_name : ''; }
+}
