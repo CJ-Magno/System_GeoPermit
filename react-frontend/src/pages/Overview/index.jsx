@@ -14,12 +14,14 @@ import BuildingMarker from '../../components/map/BuildingMarker'
 function ComplianceBar({ label, count, total, color }) {
   const pct = total ? Math.round((count / total) * 100) : 0
   return (
-    <div className="flex items-center gap-3">
-      <div className="w-28 text-xs text-gray-600 flex-shrink-0">{label}</div>
-      <div className="flex-1 bg-gray-100 rounded-full h-2">
-        <div className="h-2 rounded-full" style={{ width: `${pct}%`, backgroundColor: color }} />
+    <div>
+      <div className="flex items-center justify-between mb-1.5">
+        <span className="text-xs font-medium text-gray-600">{label}</span>
+        <span className="text-xs font-bold text-gray-900">{count} <span className="font-normal text-gray-400">({pct}%)</span></span>
       </div>
-      <div className="text-xs text-gray-500 w-8 text-right">{count}</div>
+      <div className="bg-gray-100 rounded-full h-2 overflow-hidden">
+        <div className="h-full rounded-full transition-all duration-500" style={{ width: `${pct}%`, backgroundColor: color }} />
+      </div>
     </div>
   )
 }
@@ -63,15 +65,15 @@ export default function OverviewPage() {
     <div className="space-y-5">
       {/* Stat cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="Public Buildings" value={totalBuildings || 248} subtitle="Across recorded barangays" icon={Building2} iconBg="bg-blue-100" iconColor="text-blue-600" />
-        <StatCard title="Permit Records" value={totalPermits || 186} subtitle="Existing records on file" icon={FileText} iconBg="bg-green-100" iconColor="text-green-600" />
-        <StatCard title="For Compliance Review" value={forReview || 32} subtitle="Needs staff attention" icon={AlertCircle} iconBg="bg-amber-100" iconColor="text-amber-600" />
-        <StatCard title="High Hazard Exposure" value={highHazard || 18} subtitle="Based on available data" icon={TriangleAlert} iconBg="bg-red-100" iconColor="text-red-600" />
+        <StatCard title="Public Buildings" value={totalBuildings || 248} subtitle="Across recorded barangays" icon={Building2} iconBg="bg-blue-50" iconColor="text-blue-600" />
+        <StatCard title="Permit Records" value={totalPermits || 186} subtitle="Existing records on file" icon={FileText} iconBg="bg-emerald-50" iconColor="text-emerald-600" />
+        <StatCard title="For Compliance Review" value={forReview || 32} subtitle="Needs staff attention" icon={AlertCircle} iconBg="bg-amber-50" iconColor="text-amber-600" />
+        <StatCard title="High Hazard Exposure" value={highHazard || 18} subtitle="Based on available data" icon={TriangleAlert} iconBg="bg-red-50" iconColor="text-red-500" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Map preview */}
-        <Card title="Public Building Locations" className="lg:col-span-2" actions={<Link to="/map" className="text-xs text-blue-600 hover:underline">View full map →</Link>}>
+        <Card title="Public Building Locations" className="lg:col-span-2" actions={<Link to="/map" className="text-xs font-semibold text-blue-600 hover:text-blue-700 transition-colors">View full map →</Link>}>
           <div style={{ height: 260, borderRadius: 8, overflow: 'hidden' }}>
             <BaseMap zoom={11}>
               {geojson?.features?.map((f, i) => (
@@ -83,11 +85,14 @@ export default function OverviewPage() {
 
         {/* Compliance summary */}
         <Card title="Permit Compliance">
-          <div className="space-y-3">
+          <div className="space-y-4">
             <ComplianceBar label="Compliant" count={compliant || 124} total={totalPermits || 186} color="#16A34A" />
-            <ComplianceBar label="For review" count={forReview || 32} total={totalPermits || 186} color="#CA8A04" />
+            <ComplianceBar label="For review" count={forReview || 32} total={totalPermits || 186} color="#D97706" />
             <ComplianceBar label="Incomplete" count={incomplete || 18} total={totalPermits || 186} color="#DC2626" />
-            <ComplianceBar label="No permit record" count={noRecord || 12} total={totalPermits || 186} color="#94A3B8" />
+            <ComplianceBar label="No permit record" count={noRecord || 12} total={totalPermits || 186} color="#CBD5E1" />
+          </div>
+          <div className="mt-5 pt-4 border-t border-gray-100">
+            <div className="text-xs text-gray-400">Total permits on file: <span className="font-semibold text-gray-700">{totalPermits || 186}</span></div>
           </div>
         </Card>
       </div>
@@ -97,8 +102,8 @@ export default function OverviewPage() {
         {buildingsLoading ? <Skeleton rows={5} cols={4} /> : (
           <Table columns={tableColumns} data={recentBuildings} emptyMessage="No buildings found." />
         )}
-        <div className="pt-3 border-t border-gray-50 mt-2">
-          <Link to="/buildings" className="text-xs text-blue-600 hover:underline">View all buildings →</Link>
+        <div className="pt-4 border-t border-gray-100 mt-2">
+          <Link to="/buildings" className="text-xs font-semibold text-blue-600 hover:text-blue-700 transition-colors">View all buildings →</Link>
         </div>
       </Card>
     </div>
