@@ -52,7 +52,7 @@ function UserModal({ open, onClose, user, lookups }) {
   if (!open) return null
 
   return (
-    <Modal title={isEdit ? 'Edit User' : 'Add User'} onClose={onClose}>
+    <Modal open title={isEdit ? 'Edit User' : 'Add User'} onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <div>
@@ -103,7 +103,7 @@ function UserModal({ open, onClose, user, lookups }) {
 function DeactivateModal({ open, user, onClose, onConfirm, loading }) {
   if (!open) return null
   return (
-    <Modal title="Deactivate User" onClose={onClose} size="sm">
+    <Modal open title="Deactivate User" onClose={onClose} size="sm">
       <p className="text-sm text-gray-600 mb-4">Are you sure you want to deactivate <strong>{user?.first_name} {user?.last_name}</strong>? They will no longer be able to log in.</p>
       <div className="flex justify-end gap-2">
         <Button variant="secondary" onClick={onClose}>Cancel</Button>
