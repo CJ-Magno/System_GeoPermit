@@ -9,6 +9,7 @@ import BuildingDetailPage from '../pages/BuildingDetail'
 import AddBuildingPage from '../pages/AddBuilding'
 import EditBuildingPage from '../pages/EditBuilding'
 import PermitsPage from '../pages/Permits'
+import AddPermitPage from '../pages/AddPermit'
 import PermitDetailPage from '../pages/PermitDetail'
 import MapPage from '../pages/Map'
 import ReportsPage from '../pages/Reports'
@@ -42,6 +43,7 @@ export default function AppRoutes() {
         <Route path="/buildings/:id" element={<BuildingDetailPage />} />
         <Route path="/buildings/:id/edit" element={<EditBuildingPage />} />
         <Route path="/permits" element={<PermitsPage />} />
+        <Route path="/permits/new" element={<AddPermitPage />} />
         <Route path="/permits/:id" element={<PermitDetailPage />} />
         <Route path="/map" element={<MapPage />} />
         <Route path="/reports" element={<ReportsPage />} />
