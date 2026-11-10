@@ -39,7 +39,22 @@ export const reportService = {
   async generate(data) {
     if (USE_MOCK) {
       await delay(800)
-      return { report_id: Date.now(), ...data, generated_at: new Date().toISOString(), file_path: 'reports/generated.pdf' }
+      const labelMap = {
+        permit_compliance: 'Permit Compliance Summary',
+        hazard_exposure: 'Hazard Exposure Report',
+        inventory_summary: 'Building Inventory Summary',
+        inspection_findings: 'Inspection Findings Log',
+      }
+      const newReport = {
+        report_id: Date.now(),
+        report_title: `${labelMap[data.report_type] || data.report_type} — ${new Date().toLocaleDateString('en-PH')}`,
+        report_type: data.report_type,
+        generated_by: 'Admin User',
+        generated_at: new Date().toISOString(),
+        file_path: `reports/${data.report_type}-${Date.now()}.pdf`,
+      }
+      mockGeneratedReports.unshift(newReport)
+      return newReport
     }
     const res = await client.post('/reports', data)
     return res.data

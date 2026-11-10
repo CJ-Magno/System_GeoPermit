@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -34,6 +35,35 @@ class AuthController extends Controller
             'token' => $token,
             'user' => $this->formatUser($user),
         ]);
+    }
+
+    public function register(Request $request)
+    {
+        $data = $request->validate([
+            'first_name' => 'required|string|max:100',
+            'last_name'  => 'required|string|max:100',
+            'email'      => 'required|email|unique:users,email',
+            'password'   => ['required', Password::min(8)],
+            'role_id'    => 'nullable|exists:roles,role_id',
+        ]);
+
+        $data['role_id'] = $data['role_id'] ?? 2; // default MEO Personnel
+        $data['is_active'] = true;
+
+        $user = User::create($data);
+        $token = $user->createToken('api-token')->plainTextToken;
+
+        return response()->json([
+            'token' => $token,
+            'user'  => $this->formatUser($user->load('role')),
+        ], 201);
+    }
+
+    public function forgotPassword(Request $request)
+    {
+        $request->validate(['email' => 'required|email']);
+        // In production this would send a real reset email.
+        return response()->json(['message' => 'If this email is registered, a password reset link has been sent.']);
     }
 
     public function logout(Request $request)

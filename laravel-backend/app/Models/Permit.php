@@ -58,10 +58,5 @@ class Permit extends Model
         return $this->belongsTo(User::class, 'recorded_by', 'user_id');
     }
 
-    public function getPermitTypeAttribute(): string { return $this->permitType?->type_name ?? ''; }
-    public function getPermitStatusAttribute(): string { return $this->permitStatus?->status_name ?? ''; }
-    public function getBuildingNameAttribute(): string { return $this->building?->building_name ?? ''; }
-    public function getBuildingCodeAttribute(): string { return $this->building?->building_code ?? ''; }
-    public function getBarangayNameAttribute(): string { return $this->building?->barangay?->barangay_name ?? ''; }
-    public function getRecordedByAttribute(): string { return $this->recorder ? $this->recorder->first_name.' '.$this->recorder->last_name : ''; }
+
 }

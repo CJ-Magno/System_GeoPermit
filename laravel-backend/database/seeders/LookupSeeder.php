@@ -16,7 +16,14 @@ class LookupSeeder extends Seeder
 {
     public function run(): void
     {
-        foreach (['Poblacion','Libertad','San Isidro','Masaguisi','Camantigue','Formon','Batangan','Caminawit','Banus','Labasan'] as $name) {
+        foreach ([
+            'Anilao','Aplaya','Bagong Bayan I','Bagong Bayan II','Batangan','Bukal',
+            'Camantigue','Carmundo','Cawayan','Dayhagan','Formon','Hagan','Hagupit',
+            'Ipil','Kaligtasan','Labasan','Labonan','Libertad','Lisap','Luna',
+            'Malitbog','Mapang','Masaguisi','Mina de Oro','Morente','Ogbot','Orconuma',
+            'Poblacion','Pulosahi','Sagana','San Isidro','San Jose','San Juan',
+            'Sta. Cruz','Sigange','Tawas',
+        ] as $name) {
             Barangay::firstOrCreate(['barangay_name' => $name]);
         }
 
