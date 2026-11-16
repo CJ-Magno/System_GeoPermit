@@ -1,27 +1,45 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet'
+import HazardRiskFields, { validateHazards, hazardsPayload } from '../../components/HazardRiskFields'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import { useToast } from '../../components/ui/Toast'
-import { Skeleton } from '../../components/ui/Table'
+import { FormSkeleton } from '../../components/ui/Skeleton'
 import { buildingService } from '../../services/buildings'
 import { lookupService } from '../../services/lookups'
 import { BONGABONG_CENTER } from '../../components/map/BaseMap'
+import { isInsideBongabong, RESTRICT_PROPS } from '../../components/map/BongabongBoundary'
+
+// Mirrors the Basic Information / Location / Coordinates / Other cards below
+const BUILDING_FORM_SKELETON = [{ fields: 3 }, { fields: 3 }, { fields: 4, map: true }, { fields: 1, textarea: true }]
 
 function LocationPicker({ lat, lng, onChange }) {
+  const [outside, setOutside] = useState(false)
   function MapClicker() {
-    useMapEvents({ click: (e) => onChange(e.latlng.lat, e.latlng.lng) })
+    useMapEvents({
+      click: (e) => {
+        // Only accept points inside the Bongabong municipal boundary
+        if (!isInsideBongabong(e.latlng.lat, e.latlng.lng)) { setOutside(true); return }
+        setOutside(false)
+        onChange(+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6))
+      },
+    })
     return null
   }
   return (
-    <div style={{ height: 220, borderRadius: 8, overflow: 'hidden' }}>
-      <MapContainer center={lat ? [lat, lng] : BONGABONG_CENTER} zoom={13} style={{ height: '100%', width: '100%' }}>
-        <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-        <MapClicker />
-        {lat && <Marker position={[lat, lng]} />}
-      </MapContainer>
+    <div>
+      <div style={{ height: 260, borderRadius: 8, overflow: 'hidden' }}>
+        <MapContainer center={lat ? [lat, lng] : BONGABONG_CENTER} zoom={13} {...RESTRICT_PROPS} style={{ height: '100%', width: '100%' }}>
+          <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" />
+          <MapClicker />
+          {lat && <Marker position={[lat, lng]} />}
+        </MapContainer>
+      </div>
+      <p className={outside ? 'text-[11px] mt-1 text-red-500' : 'text-[11px] mt-1 text-gray-400'}>
+        {outside ? 'That point is outside Bongabong. Pick a point within Bongabong.' : 'Click on the map to set the location (must be within Bongabong).'}
+      </p>
     </div>
   )
 }
@@ -42,6 +60,7 @@ export default function EditBuildingPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const toast = useToast()
+  const queryClient = useQueryClient()
   const [form, setForm] = useState(null)
   const [errors, setErrors] = useState({})
 
@@ -50,10 +69,11 @@ export default function EditBuildingPage() {
     queryFn: () => buildingService.get(id),
   })
 
-  const { data: lookups } = useQuery({ queryKey: ['lookups'], queryFn: lookupService.all })
+  const { data: lookups, isLoading: lookupsLoading } = useQuery({ queryKey: ['lookups'], queryFn: lookupService.all })
 
   useEffect(() => {
-    if (building) {
+    // Initialise once both the building and lookups are loaded; don't clobber edits on refetch
+    if (building && lookups && !form) {
       setForm({
         building_name: building.building_name || '',
         building_type_id: building.building_type_id || '',
@@ -67,13 +87,31 @@ export default function EditBuildingPage() {
         longitude: building.longitude || '',
         elevation_m: building.elevation_m || '',
         coordinate_source: building.coordinate_source || '',
+        hazards: (building.hazards || []).map(h => ({
+          hazard_assessment_id: h.hazard_assessment_id ?? null,
+          // Older payloads/mocks may only carry the type name
+          hazard_type_id: String(h.hazard_type_id ?? lookups?.hazard_types?.find(t => t.hazard_name === h.hazard_type)?.hazard_type_id ?? ''),
+          hazard_level: h.hazard_level || '',
+          dataset_name: h.dataset_name || '',
+          assessment_date: h.assessment_date ? String(h.assessment_date).slice(0, 10) : '',
+          assessment_notes: h.assessment_notes || '',
+        })),
       })
     }
-  }, [building])
+  }, [building, lookups])
 
   const mutation = useMutation({
     mutationFn: (data) => buildingService.update(id, data),
-    onSuccess: () => { toast({ message: 'Building record updated.' }); navigate(`/buildings/${id}`) },
+    onSuccess: (updated) => {
+      // The save response is the full updated record (incl. hazards) → show it instantly, no refetch
+      if (updated?.hazards) queryClient.setQueryData(['building', id], updated)
+      else queryClient.invalidateQueries({ queryKey: ['building', id] })
+      // Mark list + map/overview data stale (marker colors); they reload in the background when opened
+      queryClient.invalidateQueries({ queryKey: ['buildings'] })
+      queryClient.invalidateQueries({ queryKey: ['buildings-geojson'] })
+      toast({ message: 'Building record updated.' })
+      navigate(`/buildings/${id}`)
+    },
     onError: (err) => {
       if (err?.response?.status === 422) setErrors(err.response.data.errors || {})
       else toast({ message: 'Failed to update building.', type: 'error' })
@@ -96,11 +134,13 @@ export default function EditBuildingPage() {
     if (!form.building_name) errs.building_name = ['Building name is required.']
     if (!form.building_type_id) errs.building_type_id = ['Building type is required.']
     if (!form.barangay_id) errs.barangay_id = ['Barangay is required.']
+    if ((form.latitude || form.longitude) && !isInsideBongabong(form.latitude, form.longitude)) errs.latitude = ['Location must be inside Bongabong, Oriental Mindoro.']
+    Object.assign(errs, validateHazards(form.hazards))
     if (Object.keys(errs).length) { setErrors(errs); return }
-    mutation.mutate(form)
+    mutation.mutate({ ...form, hazards: hazardsPayload(form.hazards) })
   }
 
-  if (isLoading || !form) return <div className="p-4"><Skeleton rows={8} cols={2} /></div>
+  if (isLoading || lookupsLoading || !form) return <FormSkeleton sections={BUILDING_FORM_SKELETON} />
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 max-w-3xl">
@@ -158,6 +198,8 @@ export default function EditBuildingPage() {
         <p className="text-xs text-gray-400 mb-2">Click on the map to reposition the building marker.</p>
         <LocationPicker lat={Number(form.latitude) || null} lng={Number(form.longitude) || null} onChange={(lat, lng) => { set('latitude', lat); set('longitude', lng) }} />
       </Card>
+
+      <HazardRiskFields hazards={form.hazards} onChange={h => set('hazards', h)} lookups={lookups} errors={errors} />
 
       <Card title="Other">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
