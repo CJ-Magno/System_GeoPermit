@@ -36,6 +36,21 @@ export const reportService = {
     const res = await client.get('/reports/preview', { params: { report_type: rt, barangay_id, date_from, date_to } })
     return res.data
   },
+  async download(report) {
+    if (USE_MOCK) { await delay(); return }
+    const res = await client.get(`/reports/${report.report_id}/download`, { responseType: 'blob' })
+    const disposition = res.headers['content-disposition'] || ''
+    const match = disposition.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i)
+    const filename = match ? decodeURIComponent(match[1]) : `report-${report.report_id}.xlsx`
+    const url = URL.createObjectURL(res.data)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+  },
   async generate(data) {
     if (USE_MOCK) {
       await delay(800)
