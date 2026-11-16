@@ -5,7 +5,7 @@ import { CheckCircle2, XCircle, Circle, Building2, FileText, ClipboardList, Aler
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import { StatusBadge } from '../../components/ui/Badge'
-import { Skeleton } from '../../components/ui/Table'
+import { DetailSkeleton } from '../../components/ui/Skeleton'
 import { formatDate, formatDateTime } from '../../utils/formatters'
 import { permitService } from '../../services/permits'
 import { useAuth } from '../../context/AuthContext'
@@ -53,7 +53,7 @@ export default function PermitDetailPage() {
     queryFn: () => permitService.get(id),
   })
 
-  if (isLoading) return <div className="p-4"><Skeleton rows={8} cols={3} /></div>
+  if (isLoading) return <DetailSkeleton tabs={4} fields={12} action={false} />
   if (!permit) return <div className="text-center py-16 text-gray-400">Permit not found.</div>
 
   const findings = permit.findings || []

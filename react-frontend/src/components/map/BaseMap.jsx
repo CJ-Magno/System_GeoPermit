@@ -1,11 +1,21 @@
 import { MapContainer, TileLayer } from 'react-leaflet'
+import { BOUNDARY_BOUNDS, RESTRICT_PROPS } from './BongabongBoundary'
 
-export const BONGABONG_CENTER = [12.7520, 121.4880]
+// Town proper (Bongabong Municipal Hall) — used when picking a building location
+export const BONGABONG_CENTER = [12.7474, 121.4886]
+// Whole municipality
+export const MUNICIPALITY_CENTER = BOUNDARY_BOUNDS.getCenter()
 export const BONGABONG_ZOOM = 12
 
-export default function BaseMap({ center = BONGABONG_CENTER, zoom = BONGABONG_ZOOM, children, style }) {
+/**
+ * Leaflet map limited to Bongabong. With no `center`, it frames the whole municipality.
+ */
+export default function BaseMap({ center, zoom = BONGABONG_ZOOM, children, style }) {
+  const view = center
+    ? { center, zoom }
+    : { bounds: BOUNDARY_BOUNDS, boundsOptions: { padding: [10, 10] } }
   return (
-    <MapContainer center={center} zoom={zoom} style={{ height: '100%', width: '100%', ...style }}>
+    <MapContainer {...view} {...RESTRICT_PROPS} style={{ height: '100%', width: '100%', ...style }}>
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import loginBg from '../../assets/login-bg.jpg'
 
 export default function LoginPage() {
   const { login, loading } = useAuth()
@@ -21,16 +22,21 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F3F6FA] flex items-center justify-center p-4">
-      <div className="w-full max-w-sm">
+    <div
+      className="relative min-h-screen flex items-center justify-center p-4 bg-navy bg-cover bg-center"
+      style={{ backgroundImage: `url(${loginBg})` }}
+    >
+      <div className="absolute inset-0 bg-linear-to-b from-text-dark/70 via-text-dark/50 to-text-dark/80" />
+
+      <div className="relative w-full max-w-sm">
         <div className="text-center mb-8">
-          <div className="w-14 h-14 rounded-xl bg-[#14254A] flex items-center justify-center text-white font-bold text-2xl mx-auto mb-3">G</div>
-          <h1 className="text-2xl font-bold text-[#0F1E3D]">GeoPermit</h1>
-          <p className="text-xs text-gray-500 mt-1 uppercase tracking-wider">Building & Permit Monitoring</p>
-          <p className="text-xs text-gray-400 mt-0.5">Municipal Engineering Office — Bongabong, Oriental Mindoro</p>
+          <div className="w-14 h-14 rounded-xl bg-white/15 backdrop-blur border border-white/30 flex items-center justify-center text-white font-bold text-2xl mx-auto mb-3">G</div>
+          <h1 className="text-2xl font-bold text-white drop-shadow">GeoPermit</h1>
+          <p className="text-xs text-white/80 mt-1 uppercase tracking-wider">Building & Permit Monitoring</p>
+          <p className="text-xs text-white/70 mt-0.5">Municipal Engineering Office — Bongabong, Oriental Mindoro</p>
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+        <div className="bg-white/95 backdrop-blur rounded-xl border border-white/40 shadow-2xl p-6">
           <h2 className="text-base font-semibold text-[#0F1E3D] mb-4">Sign in to your account</h2>
 
           {error && (
@@ -78,7 +84,7 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <div className="text-center mt-4 text-xs text-gray-400">
+        <div className="text-center mt-4 text-xs text-white/75">
           Demo: admin@geopermit.test / personnel@geopermit.test / management@geopermit.test — password: <strong>password</strong>
         </div>
       </div>

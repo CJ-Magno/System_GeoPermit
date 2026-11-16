@@ -1,22 +1,23 @@
+import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import AppLayout from '../layouts/AppLayout'
 
-import LoginPage from '../pages/Login'
-import OverviewPage from '../pages/Overview'
-import BuildingsPage from '../pages/Buildings'
-import BuildingDetailPage from '../pages/BuildingDetail'
-import AddBuildingPage from '../pages/AddBuilding'
-import EditBuildingPage from '../pages/EditBuilding'
-import PermitsPage from '../pages/Permits'
-import AddPermitPage from '../pages/AddPermit'
-import PermitDetailPage from '../pages/PermitDetail'
-import MapPage from '../pages/Map'
-import ReportsPage from '../pages/Reports'
-import UsersPage from '../pages/Users'
-import ProfilePage from '../pages/Profile'
-import NotFoundPage from '../pages/NotFound'
-import ForbiddenPage from '../pages/Forbidden'
+// Each page is its own chunk, downloaded only when first visited (smaller initial load)
+const LoginPage = lazy(() => import('../pages/Login'))
+const OverviewPage = lazy(() => import('../pages/Overview'))
+const BuildingsPage = lazy(() => import('../pages/Buildings'))
+const BuildingDetailPage = lazy(() => import('../pages/BuildingDetail'))
+const AddBuildingPage = lazy(() => import('../pages/AddBuilding'))
+const EditBuildingPage = lazy(() => import('../pages/EditBuilding'))
+const PermitsPage = lazy(() => import('../pages/Permits'))
+const PermitDetailPage = lazy(() => import('../pages/PermitDetail'))
+const MapPage = lazy(() => import('../pages/Map'))
+const ReportsPage = lazy(() => import('../pages/Reports'))
+const UsersPage = lazy(() => import('../pages/Users'))
+const ProfilePage = lazy(() => import('../pages/Profile'))
+const NotFoundPage = lazy(() => import('../pages/NotFound'))
+const ForbiddenPage = lazy(() => import('../pages/Forbidden'))
 
 function ProtectedRoute({ children }) {
   const { user } = useAuth()
@@ -32,6 +33,7 @@ function RoleGuard({ roles, children }) {
 
 export default function AppRoutes() {
   return (
+    <Suspense fallback={null}>
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/403" element={<ForbiddenPage />} />
@@ -43,7 +45,6 @@ export default function AppRoutes() {
         <Route path="/buildings/:id" element={<BuildingDetailPage />} />
         <Route path="/buildings/:id/edit" element={<EditBuildingPage />} />
         <Route path="/permits" element={<PermitsPage />} />
-        <Route path="/permits/new" element={<AddPermitPage />} />
         <Route path="/permits/:id" element={<PermitDetailPage />} />
         <Route path="/map" element={<MapPage />} />
         <Route path="/reports" element={<ReportsPage />} />
@@ -53,5 +54,6 @@ export default function AppRoutes() {
         <Route path="/profile" element={<ProfilePage />} />
       </Route>
     </Routes>
+    </Suspense>
   )
 }
