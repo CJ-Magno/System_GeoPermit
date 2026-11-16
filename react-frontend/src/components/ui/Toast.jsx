@@ -15,7 +15,7 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={toast}>
       {children}
-      <div className="fixed bottom-4 right-4 z-50 space-y-2">
+      <div className="fixed bottom-4 right-4 z-[10000] space-y-2">
         {toasts.map(t => (
           <div key={t.id} className={`flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg text-sm text-white min-w-64 ${t.type === 'error' ? 'bg-red-600' : 'bg-green-600'}`}>
             {t.type === 'error' ? <XCircle size={16} /> : <CheckCircle size={16} />}

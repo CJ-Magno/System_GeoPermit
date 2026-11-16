@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { initials } from '../utils/formatters'
+import Modal from '../components/ui/Modal'
+import NotificationBell from '../components/NotificationBell'
 import {
   LayoutDashboard, Building2, FileText, Map, BarChart2, Users,
-  Bell, ChevronDown, Menu, X, LogOut, User,
+  ChevronDown, Menu, X, LogOut, User,
 } from 'lucide-react'
 
 const NAV_ITEMS = [
@@ -15,14 +17,54 @@ const NAV_ITEMS = [
   { to: '/reports', label: 'Reports', icon: BarChart2 },
 ]
 
-function Sidebar({ collapsed, onClose }) {
-  const { user, logout, isAdmin } = useAuth()
+function LogoutModal({ open, onClose }) {
+  const { logout } = useAuth()
   const navigate = useNavigate()
+  const [loading, setLoading] = useState(false)
 
-  const handleLogout = async () => {
-    await logout()
-    navigate('/login')
+  const handleConfirm = async () => {
+    setLoading(true)
+    try {
+      await logout()
+      navigate('/login')
+    } finally {
+      setLoading(false)
+      onClose()
+    }
   }
+
+  return (
+    <Modal open={open} onClose={loading ? () => {} : onClose} title="Confirm Logout" size="sm">
+      <div className="flex items-start gap-3">
+        <div className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center flex-shrink-0">
+          <LogOut size={18} className="text-red-600" />
+        </div>
+        <p className="text-sm text-gray-600 pt-2">
+          Are you sure you want to log out of GeoPermit?
+        </p>
+      </div>
+      <div className="flex justify-end gap-2 mt-6">
+        <button
+          onClick={onClose}
+          disabled={loading}
+          className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={handleConfirm}
+          disabled={loading}
+          className="px-4 py-2 text-sm rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
+        >
+          {loading ? 'Logging out…' : 'Logout'}
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
+function Sidebar({ collapsed, onClose, onLogout }) {
+  const { user, isAdmin } = useAuth()
 
   return (
     <aside
@@ -96,7 +138,7 @@ function Sidebar({ collapsed, onClose }) {
               <div className="text-blue-400 text-[9px]">Authorized account</div>
             </div>
           )}
-          <button onClick={handleLogout} className="text-white/50 hover:text-white ml-auto" title="Logout">
+          <button onClick={onLogout} className="text-white/50 hover:text-white ml-auto" title="Logout">
             <LogOut size={15} />
           </button>
         </div>
@@ -105,8 +147,8 @@ function Sidebar({ collapsed, onClose }) {
   )
 }
 
-function PageHeader() {
-  const { user, logout, isAdmin } = useAuth()
+function PageHeader({ onLogout }) {
+  const { user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -152,9 +194,7 @@ function PageHeader() {
           {pageDesc() && <p className="text-xs text-gray-500 mt-0.5">{pageDesc()}</p>}
         </div>
         <div className="flex items-center gap-3">
-          <button className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg">
-            <Bell size={18} />
-          </button>
+          <NotificationBell />
           <div className="relative">
             <button
               onClick={() => setMenuOpen(!menuOpen)}
@@ -175,7 +215,7 @@ function PageHeader() {
                 </button>
                 <hr className="my-1" />
                 <button
-                  onClick={async () => { await logout(); navigate('/login') }}
+                  onClick={() => { setMenuOpen(false); onLogout() }}
                   className="flex items-center gap-2 w-full px-4 py-2.5 text-sm text-red-600 hover:bg-red-50"
                 >
                   <LogOut size={14} /> Logout
@@ -191,12 +231,18 @@ function PageHeader() {
 
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [logoutOpen, setLogoutOpen] = useState(false)
+
+  const openLogout = () => {
+    setSidebarOpen(false)
+    setLogoutOpen(true)
+  }
 
   return (
     <div className="flex h-screen overflow-hidden">
       {/* Desktop sidebar */}
       <div className="hidden lg:flex flex-shrink-0">
-        <Sidebar />
+        <Sidebar onLogout={openLogout} />
       </div>
 
       {/* Mobile sidebar drawer */}
@@ -204,7 +250,7 @@ export default function AppLayout() {
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setSidebarOpen(false)} />
           <div className="absolute left-0 top-0 h-full w-56 flex">
-            <Sidebar onClose={() => setSidebarOpen(false)} />
+            <Sidebar onClose={() => setSidebarOpen(false)} onLogout={openLogout} />
           </div>
         </div>
       )}
@@ -218,12 +264,17 @@ export default function AppLayout() {
           <span className="ml-2 font-bold text-[#14254A] text-sm">GeoPermit</span>
         </div>
 
-        <PageHeader />
+        <PageHeader onLogout={openLogout} />
 
-        <main className="flex-1 overflow-y-auto p-6 bg-[#F3F6FA]">
-          <Outlet />
+        <main className="flex-1 overflow-y-auto p-6 bg-[#F3F6FA] isolate">
+          {/* Pages are lazy-loaded; keep the layout on screen while a page's code downloads */}
+          <Suspense fallback={null}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
+
+      <LogoutModal open={logoutOpen} onClose={() => setLogoutOpen(false)} />
     </div>
   )
 }

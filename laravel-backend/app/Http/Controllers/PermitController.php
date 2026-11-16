@@ -142,9 +142,9 @@ class PermitController extends Controller
         return [
             'permit_id' => $p->permit_id,
             'permit_number' => $p->permit_number,
-            'permit_type' => $p->permitType?->type_name,
+            'permit_type' => $p->permit_type,
             'permit_type_id' => $p->permit_type_id,
-            'permit_status' => $p->permitStatus?->status_name,
+            'permit_status' => $p->permit_status,
             'permit_status_id' => $p->permit_status_id,
             'building_id' => $p->building_id,
             'building_name' => $p->building?->building_name,

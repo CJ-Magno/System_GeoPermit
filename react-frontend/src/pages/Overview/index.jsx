@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { Building2, FileText, AlertCircle, TriangleAlert } from 'lucide-react'
 import StatCard from '../../components/ui/StatCard'
 import Card from '../../components/ui/Card'
-import { Table, Skeleton } from '../../components/ui/Table'
+import { Table, Skeleton as TableSkeleton } from '../../components/ui/Table'
+import { Skeleton, SkeletonGroup, BarsSkeleton } from '../../components/ui/Skeleton'
 import { StatusBadge } from '../../components/ui/Badge'
 import { formatDate } from '../../utils/formatters'
 import { buildingService } from '../../services/buildings'
@@ -35,7 +36,7 @@ export default function OverviewPage() {
     queryFn: () => permitService.list({ page: 1 }),
   })
 
-  const { data: geojson } = useQuery({
+  const { data: geojson, isLoading: geojsonLoading } = useQuery({
     queryKey: ['buildings-geojson'],
     queryFn: () => buildingService.geojson(),
   })
@@ -63,38 +64,44 @@ export default function OverviewPage() {
     <div className="space-y-5">
       {/* Stat cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="Public Buildings" value={totalBuildings || 248} subtitle="Across recorded barangays" icon={Building2} iconBg="bg-blue-100" iconColor="text-blue-600" />
-        <StatCard title="Permit Records" value={totalPermits || 186} subtitle="Existing records on file" icon={FileText} iconBg="bg-green-100" iconColor="text-green-600" />
-        <StatCard title="For Compliance Review" value={forReview || 32} subtitle="Needs staff attention" icon={AlertCircle} iconBg="bg-amber-100" iconColor="text-amber-600" />
-        <StatCard title="High Hazard Exposure" value={highHazard || 18} subtitle="Based on available data" icon={TriangleAlert} iconBg="bg-red-100" iconColor="text-red-600" />
+        <StatCard loading={buildingsLoading} title="Public Buildings" value={totalBuildings} subtitle="Across recorded barangays" icon={Building2} iconBg="bg-blue-100" iconColor="text-blue-600" />
+        <StatCard loading={permitsLoading} title="Permit Records" value={totalPermits} subtitle="Existing records on file" icon={FileText} iconBg="bg-green-100" iconColor="text-green-600" />
+        <StatCard loading={permitsLoading} title="For Compliance Review" value={forReview} subtitle="Needs staff attention" icon={AlertCircle} iconBg="bg-amber-100" iconColor="text-amber-600" />
+        <StatCard loading={buildingsLoading} title="High Hazard Exposure" value={highHazard} subtitle="Based on available data" icon={TriangleAlert} iconBg="bg-red-100" iconColor="text-red-600" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Map preview */}
         <Card title="Public Building Locations" className="lg:col-span-2" actions={<Link to="/map" className="text-xs text-blue-600 hover:underline">View full map →</Link>}>
           <div style={{ height: 260, borderRadius: 8, overflow: 'hidden' }}>
-            <BaseMap zoom={11}>
-              {geojson?.features?.map((f, i) => (
-                <BuildingMarker key={i} building={f} />
-              ))}
-            </BaseMap>
+            {geojsonLoading ? (
+              <SkeletonGroup label="Loading map…" className="h-full"><Skeleton className="h-full w-full rounded-lg" /></SkeletonGroup>
+            ) : (
+              <BaseMap zoom={11}>
+                {geojson?.features?.map((f, i) => (
+                  <BuildingMarker key={i} building={f} />
+                ))}
+              </BaseMap>
+            )}
           </div>
         </Card>
 
         {/* Compliance summary */}
         <Card title="Permit Compliance">
-          <div className="space-y-3">
-            <ComplianceBar label="Compliant" count={compliant || 124} total={totalPermits || 186} color="#16A34A" />
-            <ComplianceBar label="For review" count={forReview || 32} total={totalPermits || 186} color="#CA8A04" />
-            <ComplianceBar label="Incomplete" count={incomplete || 18} total={totalPermits || 186} color="#DC2626" />
-            <ComplianceBar label="No permit record" count={noRecord || 12} total={totalPermits || 186} color="#94A3B8" />
-          </div>
+          {permitsLoading ? <BarsSkeleton rows={4} /> : (
+            <div className="space-y-3">
+              <ComplianceBar label="Compliant" count={compliant} total={totalPermits} color="#16A34A" />
+              <ComplianceBar label="For review" count={forReview} total={totalPermits} color="#CA8A04" />
+              <ComplianceBar label="Incomplete" count={incomplete} total={totalPermits} color="#DC2626" />
+              <ComplianceBar label="No permit record" count={noRecord} total={totalPermits} color="#94A3B8" />
+            </div>
+          )}
         </Card>
       </div>
 
       {/* Recently updated */}
       <Card title="Recently Updated Buildings">
-        {buildingsLoading ? <Skeleton rows={5} cols={4} /> : (
+        {buildingsLoading ? <TableSkeleton rows={5} cols={4} /> : (
           <Table columns={tableColumns} data={recentBuildings} emptyMessage="No buildings found." />
         )}
         <div className="pt-3 border-t border-gray-50 mt-2">
