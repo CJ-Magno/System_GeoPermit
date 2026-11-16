@@ -16,14 +16,8 @@ class LookupSeeder extends Seeder
 {
     public function run(): void
     {
-        foreach ([
-            'Anilao','Aplaya','Bagong Bayan I','Bagong Bayan II','Batangan','Bukal',
-            'Camantigue','Carmundo','Cawayan','Dayhagan','Formon','Hagan','Hagupit',
-            'Ipil','Kaligtasan','Labasan','Labonan','Libertad','Lisap','Luna',
-            'Malitbog','Mapang','Masaguisi','Mina de Oro','Morente','Ogbot','Orconuma',
-            'Poblacion','Pulosahi','Sagana','San Isidro','San Jose','San Juan',
-            'Sta. Cruz','Sigange','Tawas',
-        ] as $name) {
+        // The 36 barangays of Bongabong (PSGC 1705203000)
+        foreach (['Anilao', 'Aplaya', 'Bagumbayan I', 'Bagumbayan II', 'Batangan', 'Bukal', 'Camantigue', 'Carmundo', 'Cawayan', 'Dayhagan', 'Formon', 'Hagan', 'Hagupit', 'Ipil', 'Kaligtasan', 'Labasan', 'Labonan', 'Libertad', 'Lisap', 'Luna', 'Malitbog', 'Mapang', 'Masaguisi', 'Mina de Oro', 'Morente', 'Ogbot', 'Orconuma', 'Poblacion', 'Polusahi', 'Sagana', 'San Isidro', 'San Jose', 'San Juan', 'Santa Cruz', 'Sigange', 'Tawas'] as $name) {
             Barangay::firstOrCreate(['barangay_name' => $name]);
         }
 

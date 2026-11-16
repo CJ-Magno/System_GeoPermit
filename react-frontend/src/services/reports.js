@@ -36,25 +36,25 @@ export const reportService = {
     const res = await client.get('/reports/preview', { params: { report_type: rt, barangay_id, date_from, date_to } })
     return res.data
   },
+  async download(report) {
+    if (USE_MOCK) { await delay(); return }
+    const res = await client.get(`/reports/${report.report_id}/download`, { responseType: 'blob' })
+    const disposition = res.headers['content-disposition'] || ''
+    const match = disposition.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i)
+    const filename = match ? decodeURIComponent(match[1]) : `report-${report.report_id}.xlsx`
+    const url = URL.createObjectURL(res.data)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+  },
   async generate(data) {
     if (USE_MOCK) {
       await delay(800)
-      const labelMap = {
-        permit_compliance: 'Permit Compliance Summary',
-        hazard_exposure: 'Hazard Exposure Report',
-        inventory_summary: 'Building Inventory Summary',
-        inspection_findings: 'Inspection Findings Log',
-      }
-      const newReport = {
-        report_id: Date.now(),
-        report_title: `${labelMap[data.report_type] || data.report_type} — ${new Date().toLocaleDateString('en-PH')}`,
-        report_type: data.report_type,
-        generated_by: 'Admin User',
-        generated_at: new Date().toISOString(),
-        file_path: `reports/${data.report_type}-${Date.now()}.pdf`,
-      }
-      mockGeneratedReports.unshift(newReport)
-      return newReport
+      return { report_id: Date.now(), ...data, generated_at: new Date().toISOString(), file_path: 'reports/generated.pdf' }
     }
     const res = await client.post('/reports', data)
     return res.data

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Plus, Search, Eye, ClipboardCheck, AlertCircle, FileX, FileCheck } from 'lucide-react'
 import Card from '../../components/ui/Card'
@@ -25,13 +25,14 @@ export default function PermitsPage() {
   const setParam = (key, val) => setSearchParams(prev => { const p = new URLSearchParams(prev); if (val) p.set(key, val); else p.delete(key); p.set('page', '1'); return p })
   const setPage = (p) => setSearchParams(prev => { const q = new URLSearchParams(prev); q.set('page', String(p)); return q })
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isPlaceholderData } = useQuery({
     queryKey: ['permits', { search, status, buildingId, page }],
+    placeholderData: keepPreviousData,
     queryFn: () => permitService.list({ search, permit_status: status, building_id: buildingId, page }),
   })
 
   const { data: lookups } = useQuery({ queryKey: ['lookups'], queryFn: lookupService.all })
-  const { data: allPermits } = useQuery({ queryKey: ['permits', { page: 1 }], queryFn: () => permitService.list({ page: 1 }) })
+  const { data: allPermits, isLoading: statsLoading } = useQuery({ queryKey: ['permits', { page: 1 }], queryFn: () => permitService.list({ page: 1 }) })
 
   const all = allPermits?.data || []
   const compliant = all.filter(p => p.permit_status === 'Compliant').length
@@ -66,10 +67,10 @@ export default function PermitsPage() {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="Compliant" value={compliant || 124} subtitle="Up to date" icon={FileCheck} iconBg="bg-green-100" iconColor="text-green-600" />
-        <StatCard title="For Review" value={forReview || 32} subtitle="Needs attention" icon={ClipboardCheck} iconBg="bg-amber-100" iconColor="text-amber-600" />
-        <StatCard title="Incomplete" value={incomplete || 18} subtitle="Missing documents" icon={FileX} iconBg="bg-red-100" iconColor="text-red-600" />
-        <StatCard title="No Permit Record" value={noRecord || 12} subtitle="Not on file" icon={AlertCircle} iconBg="bg-gray-100" iconColor="text-gray-500" />
+        <StatCard loading={statsLoading} title="Compliant" value={compliant} subtitle="Up to date" icon={FileCheck} iconBg="bg-green-100" iconColor="text-green-600" />
+        <StatCard loading={statsLoading} title="For Review" value={forReview} subtitle="Needs attention" icon={ClipboardCheck} iconBg="bg-amber-100" iconColor="text-amber-600" />
+        <StatCard loading={statsLoading} title="Incomplete" value={incomplete} subtitle="Missing documents" icon={FileX} iconBg="bg-red-100" iconColor="text-red-600" />
+        <StatCard loading={statsLoading} title="No Permit Record" value={noRecord} subtitle="Not on file" icon={AlertCircle} iconBg="bg-gray-100" iconColor="text-gray-500" />
       </div>
 
       <Card title="Permit Records">
@@ -99,7 +100,9 @@ export default function PermitsPage() {
         </div>
 
         {isLoading ? <Skeleton rows={8} cols={6} /> : (
-          <Table columns={columns} data={data?.data} emptyMessage="No permit records found." />
+          <div className={`transition-opacity ${isPlaceholderData ? 'opacity-60' : ''}`} aria-busy={isPlaceholderData}>
+            <Table columns={columns} data={data?.data} emptyMessage="No permit records found." />
+          </div>
         )}
         <Pagination meta={data?.meta} onPage={setPage} />
       </Card>

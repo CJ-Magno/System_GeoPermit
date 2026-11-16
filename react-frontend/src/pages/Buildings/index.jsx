@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Plus, Search, Download, Eye, Pencil } from 'lucide-react'
 import Card from '../../components/ui/Card'
@@ -22,8 +22,9 @@ export default function BuildingsPage() {
   const setParam = (key, val) => setSearchParams(prev => { const p = new URLSearchParams(prev); if (val) p.set(key, val); else p.delete(key); p.set('page', '1'); return p })
   const setPage = (p) => setSearchParams(prev => { const q = new URLSearchParams(prev); q.set('page', String(p)); return q })
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isPlaceholderData } = useQuery({
     queryKey: ['buildings', { search, barangayId, typeId, page }],
+    placeholderData: keepPreviousData,
     queryFn: () => buildingService.list({ search, barangay_id: barangayId, building_type_id: typeId, page }),
   })
 
@@ -109,7 +110,9 @@ export default function BuildingsPage() {
         </div>
 
         {isLoading ? <Skeleton rows={8} cols={6} /> : (
-          <Table columns={columns} data={data?.data} emptyMessage="No buildings found matching your filters." />
+          <div className={`transition-opacity ${isPlaceholderData ? 'opacity-60' : ''}`} aria-busy={isPlaceholderData}>
+            <Table columns={columns} data={data?.data} emptyMessage="No buildings found matching your filters." />
+          </div>
         )}
 
         <Pagination meta={data?.meta} onPage={setPage} />

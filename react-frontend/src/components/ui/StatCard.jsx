@@ -1,4 +1,7 @@
-export default function StatCard({ title, value, subtitle, icon: Icon, iconBg = 'bg-blue-100', iconColor = 'text-blue-600' }) {
+import { StatCardSkeleton } from './Skeleton'
+
+export default function StatCard({ title, value, subtitle, icon: Icon, iconBg = 'bg-blue-100', iconColor = 'text-blue-600', loading = false }) {
+  if (loading) return <StatCardSkeleton />
   return (
     <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex items-start gap-4">
       <div className={`w-11 h-11 rounded-lg ${iconBg} ${iconColor} flex items-center justify-center flex-shrink-0`}>
