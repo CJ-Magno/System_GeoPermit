@@ -5,7 +5,7 @@ import { Pencil, MapPin, FileText, TriangleAlert, TreePine, Activity } from 'luc
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import { StatusBadge, RiskBadge } from '../../components/ui/Badge'
-import { Skeleton } from '../../components/ui/Table'
+import { DetailSkeleton } from '../../components/ui/Skeleton'
 import { formatDate, formatDateTime } from '../../utils/formatters'
 import { buildingService } from '../../services/buildings'
 import { useAuth } from '../../context/AuthContext'
@@ -40,7 +40,7 @@ export default function BuildingDetailPage() {
     queryFn: () => buildingService.get(id),
   })
 
-  if (isLoading) return <div className="p-4"><Skeleton rows={8} cols={3} /></div>
+  if (isLoading) return <DetailSkeleton tabs={6} fields={12} action={canEdit} />
   if (!building) return <div className="text-center py-16 text-gray-400">Building not found.</div>
 
   return (

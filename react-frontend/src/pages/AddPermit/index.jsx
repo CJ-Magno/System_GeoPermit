@@ -5,6 +5,7 @@ import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import { useToast } from '../../components/ui/Toast'
 import { permitService } from '../../services/permits'
+import { FormSkeleton } from '../../components/ui/Skeleton'
 import { lookupService } from '../../services/lookups'
 import { buildingService } from '../../services/buildings'
 
@@ -41,7 +42,7 @@ export default function AddPermitPage() {
   const [errors, setErrors] = useState({})
   const [buildingSearch, setBuildingSearch] = useState('')
 
-  const { data: lookups } = useQuery({ queryKey: ['lookups'], queryFn: lookupService.all })
+  const { data: lookups, isLoading: lookupsLoading } = useQuery({ queryKey: ['lookups'], queryFn: lookupService.all })
   const { data: buildingsData } = useQuery({
     queryKey: ['buildings', { search: buildingSearch }],
     queryFn: () => buildingService.list({ search: buildingSearch, page: 1 }),
@@ -75,6 +76,8 @@ export default function AddPermitPage() {
     if (Object.keys(errs).length) { setErrors(errs); return }
     mutation.mutate(form)
   }
+
+  if (lookupsLoading) return <FormSkeleton sections={[{ fields: 6, textarea: true }]} />
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 max-w-3xl">

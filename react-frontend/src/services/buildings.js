@@ -2,6 +2,7 @@ import client from '../api/client'
 import { delay } from '../mocks/delay'
 import { mockBuildings, mockBuildingHazards, mockBuildingActivity, mockLandscape } from '../mocks/buildings'
 import { mockPermits } from '../mocks/permits'
+import { hazardTypes as mockHazardTypes } from '../mocks/lookups'
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
 
@@ -48,8 +49,16 @@ export const buildingService = {
   async update(id, data) {
     if (USE_MOCK) {
       await delay(600)
+      const { hazards, ...fields } = data
+      if (hazards) {
+        mockBuildingHazards[id] = hazards.map((h, i) => ({
+          ...h,
+          hazard_assessment_id: h.hazard_assessment_id ?? Date.now() + i,
+          hazard_type: mockHazardTypes.find(t => t.hazard_type_id === Number(h.hazard_type_id))?.hazard_name,
+        }))
+      }
       const idx = mockBuildings.findIndex(x => x.building_id === Number(id))
-      if (idx >= 0) mockBuildings[idx] = { ...mockBuildings[idx], ...data, updated_at: new Date().toISOString() }
+      if (idx >= 0) mockBuildings[idx] = { ...mockBuildings[idx], ...fields, updated_at: new Date().toISOString() }
       return mockBuildings[idx]
     }
     const res = await client.put(`/buildings/${id}`, data)

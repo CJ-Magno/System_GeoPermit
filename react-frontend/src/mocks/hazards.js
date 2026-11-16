@@ -1,5 +1,5 @@
-// Hazard polygon coordinates require real GeoJSON from PHIVOLCS/MGB.
-// Leave features empty until actual data is loaded via the backend.
+// No mock polygons: the old placeholder rectangles were not real hazard or
+// barangay boundary data. Load official GeoJSON through the backend instead.
 export const mockHazardLayers = {
   flood: { type: 'FeatureCollection', features: [] },
   landslide: { type: 'FeatureCollection', features: [] },

@@ -1,5 +1,7 @@
+import { TableSkeleton } from './Skeleton'
+
 export function Table({ columns, data, loading, emptyMessage = 'No records found.' }) {
-  if (loading) return <Skeleton rows={5} cols={columns.length} />
+  if (loading) return <TableSkeleton rows={5} cols={columns.length} />
   if (!data?.length) return <EmptyState message={emptyMessage} />
   return (
     <div className="overflow-x-auto">
@@ -27,19 +29,8 @@ export function Table({ columns, data, loading, emptyMessage = 'No records found
   )
 }
 
-export function Skeleton({ rows = 5, cols = 4 }) {
-  return (
-    <div className="space-y-2 p-2">
-      {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="flex gap-3">
-          {Array.from({ length: cols }).map((_, j) => (
-            <div key={j} className="h-8 bg-gray-100 rounded animate-pulse flex-1" />
-          ))}
-        </div>
-      ))}
-    </div>
-  )
-}
+// Kept as `Skeleton` so existing `import { Skeleton } from '…/Table'` keeps working
+export { TableSkeleton as Skeleton } from './Skeleton'
 
 export function EmptyState({ message, icon }) {
   return (
