@@ -2,7 +2,7 @@ import client from '../api/client'
 import { delay } from '../mocks/delay'
 import { mockUsers, MOCK_CREDENTIALS } from '../mocks/auth'
 
-const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
+const USE_MOCK = false
 
 export const authService = {
   async login(email, password) {
@@ -13,16 +13,24 @@ export const authService = {
       const user = mockUsers.find(u => u.user_id === cred.user_id)
       return { token: `mock-token-${user.user_id}`, user }
     }
-    const res = await client.post('/login', { email, password })
+    const res = await client.post('/auth/login', { email, password })
     return res.data
   },
   async logout() {
     if (USE_MOCK) { await delay(200); return }
-    await client.post('/logout')
+    await client.post('/auth/logout')
   },
   async me() {
     if (USE_MOCK) { await delay(200); return null }
-    const res = await client.get('/me')
+    const res = await client.get('/auth/me')
+    return res.data
+  },
+  async register(data) {
+    const res = await client.post('/auth/register', data)
+    return res.data
+  },
+  async forgotPassword(email) {
+    const res = await client.post('/auth/forgot-password', { email })
     return res.data
   },
 }
