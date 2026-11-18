@@ -32,9 +32,10 @@ export function AuthProvider({ children }) {
     setUser(null)
   }
 
-  const isAdmin = user?.role_name === 'System Administrator'
-  const isPersonnel = user?.role_name === 'MEO Personnel'
-  const isManagement = user?.role_name === 'MEO Management'
+  const roleName = user?.role?.role_name ?? user?.role_name
+  const isAdmin = roleName === 'System Administrator'
+  const isPersonnel = roleName === 'MEO Personnel'
+  const isManagement = roleName === 'MEO Management'
   const canEdit = isAdmin || isPersonnel
 
   return (
