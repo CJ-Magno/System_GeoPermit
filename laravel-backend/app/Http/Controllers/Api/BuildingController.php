@@ -56,8 +56,16 @@ class BuildingController extends Controller
 
     public function store(StoreBuildingRequest $request): JsonResponse
     {
+        $data = $request->validated();
+
+        if (empty($data['building_code'])) {
+            do {
+                $data['building_code'] = 'GP-' . date('Y') . '-' . str_pad(random_int(1, 9999), 4, '0', STR_PAD_LEFT);
+            } while (Building::where('building_code', $data['building_code'])->exists());
+        }
+
         $building = Building::create(array_merge(
-            $request->validated(),
+            $data,
             ['created_by' => $request->user()->user_id]
         ));
 
@@ -67,7 +75,7 @@ class BuildingController extends Controller
             'building_id' => $building->building_id,
             'user_id'     => $request->user()->user_id,
             'action'      => 'created',
-            'new_values'  => $request->validated(),
+            'new_values'  => $data,
         ]);
 
         return $this->created(new BuildingResource($building), 'Building created successfully.');
