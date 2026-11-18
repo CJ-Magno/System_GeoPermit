@@ -123,7 +123,7 @@ export default function AddPermitPage() {
             <select className={inputCls} value={form.permit_status_id} onChange={e => set('permit_status_id', e.target.value)}>
               <option value="">Select status…</option>
               {lookups?.permit_statuses?.map(s => (
-                <option key={s} value={s}>{s}</option>
+                <option key={s.permit_status_id} value={s.permit_status_id}>{s.status_name}</option>
               ))}
             </select>
           </Field>
