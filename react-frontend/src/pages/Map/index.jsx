@@ -52,24 +52,25 @@ function SelectedPanel({ building, hazard, onClose }) {
   const color = riskHex(current)
   const [lng, lat] = building.geometry?.coordinates || []
   return (
-    <div className="absolute bottom-4 left-4 z-[1000] w-[calc(100%-2rem)] max-w-xs bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden">
-      <div className="h-1.5" style={{ backgroundColor: color }} />
+    <div className="absolute bottom-4 left-4 z-[1000] w-[calc(100%-2rem)] max-w-xs bg-white rounded-2xl shadow-2xl overflow-hidden" style={{ border: '1px solid rgba(0,0,0,0.08)' }}>
+      {/* Color accent bar */}
+      <div className="h-1" style={{ background: `linear-gradient(90deg, ${color}, ${color}99)` }} />
       <div className="p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: RISK_COLORS[current]?.bg || '#F1F5F9' }}>
-              <Building2 size={18} style={{ color }} />
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: RISK_COLORS[current]?.bg || '#F1F5F9' }}>
+              <Building2 size={20} style={{ color }} />
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] font-medium text-gray-400 tracking-wide">{b.building_code}</div>
-              <div className="text-sm font-semibold text-text-dark leading-snug">{b.building_name}</div>
+              <div className="text-[10px] font-bold text-gray-400 tracking-widest uppercase">{b.building_code || 'Building'}</div>
+              <div className="text-sm font-bold text-[#263746] leading-snug">{b.building_name}</div>
               <div className="flex items-center gap-1 text-xs text-gray-500 mt-0.5">
-                <MapPin size={11} /> {b.barangay_name}
+                <MapPin size={10} /> {b.barangay_name}
               </div>
             </div>
           </div>
-          <button onClick={onClose} className="p-1 -m-1 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100" aria-label="Close">
-            <X size={15} />
+          <button onClick={onClose} className="p-1.5 -m-1 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors" aria-label="Close">
+            <X size={14} />
           </button>
         </div>
 
@@ -120,7 +121,7 @@ function SelectedPanel({ building, hazard, onClose }) {
 // Diamond marker so a candidate site never looks like a registered building (circles)
 const SITE_ICON = L.divIcon({
   className: '',
-  html: '<div style="width:16px;height:16px;transform:rotate(45deg);background:#0F1E3D;border:3px solid #fff;box-shadow:0 0 0 2px #0F1E3D,0 2px 6px rgba(0,0,0,.35)"></div>',
+  html: '<div style="width:16px;height:16px;transform:rotate(45deg);background:#123B5D;border:3px solid #fff;box-shadow:0 0 0 2px #123B5D,0 2px 6px rgba(0,0,0,.35)"></div>',
   iconSize: [16, 16],
   iconAnchor: [8, 8],
 })
@@ -191,7 +192,7 @@ function SitePanel({ site, boundaries, onClose }) {
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
             <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-slate-100">
-              <Crosshair size={18} className="text-[#0F1E3D]" />
+              <Crosshair size={18} className="text-[#123B5D]" />
             </div>
             <div className="min-w-0">
               <div className="text-[11px] font-medium text-gray-400 tracking-wide">POTENTIAL SITE · NO BUILDING RECORD</div>
@@ -283,51 +284,60 @@ function FilterPanel({
   const hasFilters = barangayId || riskLevel || hazard !== 'overall'
 
   return (
-    <div className="absolute top-4 left-4 z-[1000] w-[calc(100%-5rem)] max-w-[272px] bg-white/95 backdrop-blur rounded-xl shadow-xl border border-gray-200 overflow-hidden">
+    <div className="absolute top-4 left-4 z-[1000] w-[calc(100%-5rem)] max-w-[272px] rounded-2xl shadow-2xl overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.12)' }}>
+      {/* Header — navy to match sidebar */}
       <button
         onClick={() => setOpen(o => !o)}
-        className="flex items-center justify-between w-full px-4 py-3 hover:bg-gray-50 transition-colors"
+        className="flex items-center justify-between w-full px-4 py-3 transition-colors"
+        style={{ background: 'linear-gradient(135deg, #123B5D 0%, #1976A5 100%)' }}
         aria-expanded={open}
       >
-        <span className="flex items-center gap-2 text-sm font-semibold text-text-dark">
-          <span className="w-7 h-7 rounded-lg bg-blue-50 text-primary flex items-center justify-center"><Layers size={14} /></span>
-          Layers & Filters
+        <span className="flex items-center gap-2.5 text-sm font-semibold text-white">
+          <span className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'rgba(255,255,255,0.15)' }}>
+            <Layers size={14} className="text-blue-200" />
+          </span>
+          Layers &amp; Filters
         </span>
         <span className="flex items-center gap-2">
           {loading
             ? <Skeleton className="h-3 w-8" />
-            : <span className="text-[11px] font-medium text-gray-500 tabular-nums">{shownCount}/{totalCount}</span>}
-          <ChevronDown size={15} className={`text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+            : <span className="text-[11px] font-semibold text-blue-300 tabular-nums">{shownCount}/{totalCount}</span>}
+          <ChevronDown size={15} className={`text-blue-300 transition-transform ${open ? 'rotate-180' : ''}`} />
         </span>
       </button>
 
       {open && (
-        <div className="px-4 pb-4 pt-3 space-y-4 border-t border-gray-100 max-h-[calc(100vh-260px)] overflow-y-auto">
+        <div className="px-4 pb-4 pt-3 space-y-4 max-h-[calc(100vh-260px)] overflow-y-auto bg-white rounded-b-2xl">
           {/* Barangay */}
           <div>
-            <label className="block text-[10px] font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Barangay</label>
-            <select
-              className="w-full px-2.5 py-2 text-xs bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-primary"
-              value={barangayId}
-              onChange={e => setBarangayId(e.target.value)}
-            >
-              <option value="">All barangays</option>
-              {barangays?.map(b => <option key={b.barangay_id} value={b.barangay_id}>{b.barangay_name}</option>)}
-            </select>
+            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Barangay</label>
+            <div className="relative">
+              <select
+                className="w-full pl-3 pr-8 py-2 text-xs bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-400 appearance-none"
+                value={barangayId}
+                onChange={e => setBarangayId(e.target.value)}
+              >
+                <option value="">All barangays</option>
+                {barangays?.map(b => <option key={b.barangay_id} value={b.barangay_id}>{b.barangay_name}</option>)}
+              </select>
+              <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+            </div>
           </div>
 
           {/* Hazard selector */}
           <div>
-            <div className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Hazard</div>
-            <div className="grid grid-cols-3 gap-1 p-1 bg-gray-100 rounded-lg" role="radiogroup" aria-label="Hazard">
+            <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Hazard</div>
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl" style={{ backgroundColor: '#EEF2FF' }} role="radiogroup" aria-label="Hazard">
               {HAZARDS.map(h => (
                 <button
                   key={h.key}
                   role="radio"
                   aria-checked={hazard === h.key}
                   onClick={() => setHazard(h.key)}
-                  className={`py-1.5 text-[11px] font-medium rounded-md transition-colors ${
-                    hazard === h.key ? 'bg-white text-text-dark shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                  className={`py-1.5 text-[11px] font-semibold rounded-lg transition-all ${
+                    hazard === h.key
+                      ? 'bg-white text-blue-700 shadow-sm'
+                      : 'text-indigo-400 hover:text-indigo-600'
                   }`}
                 >
                   {h.label}
@@ -338,7 +348,9 @@ function FilterPanel({
 
           {/* Risk level chips */}
           <div>
-            <div className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider mb-1.5">{hazard === 'overall' ? 'Risk Level' : `${hazard} Risk Level`}</div>
+            <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">
+              {hazard === 'overall' ? 'Risk Level' : `${hazard} Risk`}
+            </div>
             <div className="grid grid-cols-2 gap-1.5">
               {RISK_LEVELS.map(level => {
                 const active = riskLevel === level
@@ -347,15 +359,15 @@ function FilterPanel({
                   <button
                     key={level}
                     onClick={() => setRiskLevel(active ? '' : level)}
-                    className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-[11px] font-medium text-left transition-all ${
-                      active ? 'shadow-sm' : 'border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50'
+                    className={`flex items-center gap-1.5 px-2.5 py-2 rounded-xl border text-[11px] font-semibold text-left transition-all ${
+                      active ? 'shadow-sm scale-[1.02]' : 'border-gray-100 bg-gray-50 text-gray-600 hover:border-gray-200 hover:bg-white'
                     }`}
                     style={active ? { backgroundColor: c.bg, borderColor: c.hex, color: c.text } : undefined}
                     aria-pressed={active}
                   >
-                    <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: c.hex }} />
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm" style={{ backgroundColor: c.hex }} />
                     <span className="flex-1 truncate">{level === 'Moderate-to-High' ? 'Mod–High' : level}</span>
-                    <span className="tabular-nums opacity-70">{riskCounts[level] || 0}</span>
+                    <span className="tabular-nums font-bold opacity-60 text-[10px]">{riskCounts[level] || 0}</span>
                   </button>
                 )
               })}
@@ -364,19 +376,22 @@ function FilterPanel({
 
           {/* Layers */}
           <div>
-            <div className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider mb-1">Hazard Layers</div>
-            <Toggle checked={showFlood} onChange={setShowFlood} label="Flood Hazard"
-              swatch={{ background: '#3B82F6', opacity: 0.6 }} hint={emptyLayers.flood ? 'No dataset loaded' : null} />
-            <Toggle checked={showLandslide} onChange={setShowLandslide} label="Landslide Hazard"
-              swatch={{ background: '#EA580C', opacity: 0.6 }} hint={emptyLayers.landslide ? 'No dataset loaded' : null} />
-            <Toggle checked={showBoundaries} onChange={setShowBoundaries} label="Barangay Boundaries"
-              swatch={{ border: '1.5px dashed #2563EB' }} hint={emptyLayers.boundaries ? 'No dataset loaded' : null} />
+            <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Hazard Layers</div>
+            <div className="space-y-0.5 bg-gray-50 rounded-xl p-2">
+              <Toggle checked={showFlood} onChange={setShowFlood} label="Flood Hazard"
+                swatch={{ background: '#3B82F6', opacity: 0.7 }} hint={emptyLayers.flood ? 'No dataset loaded' : null} />
+              <Toggle checked={showLandslide} onChange={setShowLandslide} label="Landslide Hazard"
+                swatch={{ background: '#EA580C', opacity: 0.7 }} hint={emptyLayers.landslide ? 'No dataset loaded' : null} />
+              <Toggle checked={showBoundaries} onChange={setShowBoundaries} label="Barangay Boundaries"
+                swatch={{ border: '2px dashed #2563EB' }} hint={emptyLayers.boundaries ? 'No dataset loaded' : null} />
+            </div>
           </div>
 
           {hasFilters && (
             <button
               onClick={onReset}
-              className="flex items-center justify-center gap-1.5 w-full py-2 text-xs font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50"
+              className="flex items-center justify-center gap-1.5 w-full py-2 text-xs font-semibold rounded-xl transition-colors"
+              style={{ color: '#1976A5', backgroundColor: '#E6F3FA', border: '1px solid #B3D9EF' }}
             >
               <RotateCcw size={12} /> Reset filters
             </button>
@@ -501,9 +516,12 @@ export default function MapPage() {
         <button
           onClick={() => { setAssessMode(m => !m); setOutsideHint(false) }}
           aria-pressed={assessMode}
-          className={`absolute top-4 right-14 z-[1000] flex items-center gap-1.5 px-3 py-2 rounded-lg shadow-lg border text-xs font-semibold transition-colors ${
-            assessMode ? 'bg-primary text-white border-primary' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+          className={`absolute top-4 right-14 z-[1000] flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl shadow-xl border text-xs font-semibold transition-all ${
+            assessMode
+              ? 'text-white border-blue-700'
+              : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50 hover:shadow-lg'
           }`}
+          style={assessMode ? { background: 'linear-gradient(135deg,#1976A5,#145C82)', borderColor: '#145C82' } : {}}
         >
           <Crosshair size={14} /> {assessMode ? 'Assessing location' : 'Assess Location'}
         </button>
