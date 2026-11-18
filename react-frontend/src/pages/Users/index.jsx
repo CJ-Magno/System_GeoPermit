@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus, Pencil, UserX, UserCheck, Eye, EyeOff } from 'lucide-react'
+import { Plus, Pencil, UserX, UserCheck, Eye, EyeOff, Users } from 'lucide-react'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Modal from '../../components/ui/Modal'
@@ -10,6 +10,21 @@ import { useAuth } from '../../context/AuthContext'
 import { userService } from '../../services/users'
 import { lookupService } from '../../services/lookups'
 import { formatDate, initials } from '../../utils/formatters'
+
+const ROLE_STYLES = {
+  'System Administrator': { bg: '#EFF6FF', text: '#1D4ED8', dot: '#2563EB' },
+  'MEO Personnel':        { bg: '#F0FDF4', text: '#166534', dot: '#16A34A' },
+  'MEO Management':       { bg: '#F5F3FF', text: '#5B21B6', dot: '#7C3AED' },
+}
+
+const AVATAR_COLORS = [
+  '#2563EB','#059669','#D97706','#DC2626','#7C3AED','#0891B2','#0F1E3D',
+]
+function avatarColor(name) {
+  let hash = 0
+  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash)
+  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length]
+}
 
 const inputCls = "w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-50 disabled:text-gray-500"
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -209,52 +224,103 @@ export default function UsersPage() {
     {
       key: 'name',
       label: 'Name',
-      render: r => (
-        <div className="flex items-center gap-2.5">
-          <div className={`w-8 h-8 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0 ${r.is_active ? 'bg-navy' : 'bg-gray-400'}`}>
-            {initials(`${r.first_name} ${r.last_name}`)}
-          </div>
-          <div>
-            <div className="text-sm font-medium">
-              {r.first_name} {r.last_name}
-              {isSelf(r) && <span className="ml-1.5 text-[10px] font-semibold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">You</span>}
+      render: r => {
+        const name = `${r.first_name} ${r.last_name}`
+        const color = r.is_active ? avatarColor(name) : '#94A3B8'
+        return (
+          <div className="flex items-center gap-3">
+            <div
+              className="w-9 h-9 rounded-xl text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-sm"
+              style={{ backgroundColor: color }}
+            >
+              {initials(name)}
             </div>
-            <div className="text-xs text-gray-400">{r.email}</div>
+            <div>
+              <div className="text-sm font-semibold text-[#263746] flex items-center gap-1.5">
+                {name}
+                {isSelf(r) && (
+                  <span className="text-[10px] font-bold text-blue-600 bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded-full">You</span>
+                )}
+              </div>
+              <div className="text-xs text-gray-400 mt-0.5">{r.email}</div>
+            </div>
           </div>
-        </div>
-      )
+        )
+      },
     },
-    { key: 'role_name', label: 'Role' },
+    {
+      key: 'role_name',
+      label: 'Role',
+      render: r => {
+        const s = ROLE_STYLES[r.role_name] || { bg: '#F1F5F9', text: '#475569', dot: '#94A3B8' }
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: s.bg, color: s.text }}>
+            <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: s.dot }} />
+            {r.role_name}
+          </span>
+        )
+      },
+    },
     {
       key: 'is_active',
       label: 'Status',
-      render: r => <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${r.is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>{r.is_active ? 'Active' : 'Inactive'}</span>
+      render: r => (
+        <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${
+          r.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'
+        }`}>
+          <span className={`w-1.5 h-1.5 rounded-full ${r.is_active ? 'bg-emerald-500' : 'bg-gray-400'}`} />
+          {r.is_active ? 'Active' : 'Inactive'}
+        </span>
+      ),
     },
-    { key: 'created_at', label: 'Created', render: r => formatDate(r.created_at) },
+    { key: 'created_at', label: 'Created', render: r => <span className="text-sm text-gray-500">{formatDate(r.created_at)}</span> },
     {
       key: 'actions', label: '',
       render: r => (
         <div className="flex items-center justify-end gap-1">
-          <button onClick={() => setFormUser(r)} className="p-1.5 rounded-md text-gray-400 hover:text-blue-600 hover:bg-blue-50" title="Edit user">
+          <button onClick={() => setFormUser(r)} className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors" title="Edit user">
             <Pencil size={14} />
           </button>
           {!isSelf(r) && (
             r.is_active
-              ? <button onClick={() => setStatusUser(r)} className="p-1.5 rounded-md text-gray-400 hover:text-red-500 hover:bg-red-50" title="Deactivate user"><UserX size={14} /></button>
-              : <button onClick={() => setStatusUser(r)} className="p-1.5 rounded-md text-gray-400 hover:text-green-600 hover:bg-green-50" title="Reactivate user"><UserCheck size={14} /></button>
+              ? <button onClick={() => setStatusUser(r)} className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors" title="Deactivate"><UserX size={14} /></button>
+              : <button onClick={() => setStatusUser(r)} className="p-1.5 rounded-lg text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors" title="Reactivate"><UserCheck size={14} /></button>
           )}
         </div>
-      )
+      ),
     },
   ]
 
   return (
     <div className="space-y-4">
-      <Card title="System Users" actions={<Button onClick={() => setFormUser(null)}><Plus size={15} /> Add User</Button>}>
-        {isLoading ? <Skeleton rows={5} cols={5} /> : (
-          <Table columns={columns} data={users?.data || users || []} emptyMessage="No users found." />
-        )}
-      </Card>
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        {/* Navy header matching design system */}
+        <div className="flex items-center justify-between px-5 py-4" style={{ background: 'linear-gradient(135deg,#123B5D 0%,#1976A5 100%)' }}>
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'rgba(255,255,255,0.15)' }}>
+              <Users size={15} className="text-blue-200" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-white">System Users</h2>
+              <p className="text-[10px] text-blue-300 mt-0.5">
+                {(users?.data || users || []).length} account{(users?.data || users || []).length !== 1 ? 's' : ''}
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => setFormUser(null)}
+            className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-xl text-white transition-all hover:opacity-90 active:scale-[0.97]"
+            style={{ background: 'linear-gradient(135deg,#1976A5,#145C82)', boxShadow: '0 3px 10px rgba(25,118,165,0.45)' }}
+          >
+            <Plus size={14} /> Add User
+          </button>
+        </div>
+        <div className="p-5">
+          {isLoading ? <Skeleton rows={5} cols={5} /> : (
+            <Table columns={columns} data={users?.data || users || []} emptyMessage="No users found." />
+          )}
+        </div>
+      </div>
 
       <Modal open={formOpen} title={isEdit ? 'Edit User' : 'Add User'} onClose={() => setFormUser(undefined)}>
         {formOpen && (

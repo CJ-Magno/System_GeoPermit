@@ -27,7 +27,8 @@ function ProtectedRoute({ children }) {
 
 function RoleGuard({ roles, children }) {
   const { user } = useAuth()
-  if (!roles.includes(user?.role_name)) return <Navigate to="/403" replace />
+  const roleName = user?.role?.role_name ?? user?.role_name
+  if (!roles.includes(roleName)) return <Navigate to="/403" replace />
   return children
 }
 
