@@ -38,6 +38,11 @@ class Permit extends Model
         return $this->belongsTo(PermitStatus::class, 'permit_status_id', 'permit_status_id');
     }
 
+    public function recordedBy()
+    {
+        return $this->belongsTo(User::class, 'recorded_by', 'user_id');
+    }
+
     public function documents()
     {
         return $this->hasMany(PermitDocument::class, 'permit_id', 'permit_id');
@@ -53,14 +58,8 @@ class Permit extends Model
         return $this->hasMany(PermitFinding::class, 'permit_id', 'permit_id');
     }
 
-    public function recorder()
+    public function getIsExpiredAttribute(): bool
     {
-        return $this->belongsTo(User::class, 'recorded_by', 'user_id');
+        return $this->expiry_date && $this->expiry_date->isPast();
     }
-
-    public function getPermitTypeAttribute(): string { return $this->getRelationValue('permitType')?->type_name ?? ''; }
-    public function getPermitStatusAttribute(): string { return $this->getRelationValue('permitStatus')?->status_name ?? ''; }
-    public function getBuildingNameAttribute(): string { return $this->building?->building_name ?? ''; }
-    public function getBuildingCodeAttribute(): string { return $this->building?->building_code ?? ''; }
-    public function getBarangayNameAttribute(): string { return $this->building?->barangay?->barangay_name ?? ''; }
 }
