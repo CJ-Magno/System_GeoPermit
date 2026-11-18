@@ -30,7 +30,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
 
         // -------------------------------------------------------------------------
-        // Lookups (Step 17) — combined endpoint + individual
+        // Lookups — combined endpoint + individual
         // -------------------------------------------------------------------------
         Route::get('lookups', [LookupController::class, 'all'])->name('lookups.all');
 
@@ -47,12 +47,12 @@ Route::prefix('v1')->name('v1.')->group(function () {
         });
 
         // -------------------------------------------------------------------------
-        // Dashboard (Step 20)
+        // Dashboard
         // -------------------------------------------------------------------------
         Route::get('dashboard/stats', [DashboardController::class, 'stats'])->name('dashboard.stats');
 
         // -------------------------------------------------------------------------
-        // Buildings (Steps 9-10) — geojson BEFORE {building}
+        // Buildings — geojson BEFORE {building}
         // -------------------------------------------------------------------------
         Route::get('buildings/geojson',      [BuildingController::class, 'geojson'])->name('buildings.geojson');
         Route::get('buildings',              [BuildingController::class, 'index'])->name('buildings.index');
@@ -62,7 +62,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::delete('buildings/{building}',[BuildingController::class, 'destroy'])->name('buildings.destroy');
 
         // -------------------------------------------------------------------------
-        // Permits (Steps 12-13)
+        // Permits
         // -------------------------------------------------------------------------
         Route::get('permits',           [PermitController::class, 'index'])->name('permits.index');
         Route::post('permits',          [PermitController::class, 'store'])->name('permits.store');
@@ -70,11 +70,10 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::put('permits/{permit}',  [PermitController::class, 'update'])->name('permits.update');
         Route::delete('permits/{permit}',[PermitController::class, 'destroy'])->name('permits.destroy');
 
-        // Findings resolve
         Route::put('findings/{finding}', [PermitController::class, 'resolveFind'])->name('findings.resolve');
 
         // -------------------------------------------------------------------------
-        // Hazard layers (Steps 15-16) + map helpers
+        // Hazard layers + map helpers
         // -------------------------------------------------------------------------
         Route::get('hazards/layers',  [HazardLayerController::class, 'layersForMap'])->name('hazards.layers');
         Route::get('hazards/assess',  [HazardLayerController::class, 'assess'])->name('hazards.assess');
@@ -87,7 +86,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::delete('hazard-layers/{layer}',   [HazardLayerController::class, 'destroy'])->name('hazard-layers.destroy');
 
         // -------------------------------------------------------------------------
-        // Users (Steps 18-19)
+        // Users
         // -------------------------------------------------------------------------
         Route::get('users',          [UserController::class, 'index'])->name('users.index');
         Route::post('users',         [UserController::class, 'store'])->name('users.store');
