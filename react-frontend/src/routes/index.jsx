@@ -11,6 +11,7 @@ const BuildingDetailPage = lazy(() => import('../pages/BuildingDetail'))
 const AddBuildingPage = lazy(() => import('../pages/AddBuilding'))
 const EditBuildingPage = lazy(() => import('../pages/EditBuilding'))
 const PermitsPage = lazy(() => import('../pages/Permits'))
+const AddPermitPage = lazy(() => import('../pages/AddPermit'))
 const PermitDetailPage = lazy(() => import('../pages/PermitDetail'))
 const MapPage = lazy(() => import('../pages/Map'))
 const ReportsPage = lazy(() => import('../pages/Reports'))
@@ -46,6 +47,7 @@ export default function AppRoutes() {
         <Route path="/buildings/:id" element={<BuildingDetailPage />} />
         <Route path="/buildings/:id/edit" element={<EditBuildingPage />} />
         <Route path="/permits" element={<PermitsPage />} />
+        <Route path="/permits/new" element={<AddPermitPage />} />
         <Route path="/permits/:id" element={<PermitDetailPage />} />
         <Route path="/map" element={<MapPage />} />
         <Route path="/reports" element={<ReportsPage />} />
