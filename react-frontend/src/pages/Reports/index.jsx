@@ -57,7 +57,7 @@ const REPORT_TYPES = [
 
 const COLORS = ['#2563EB', '#16A34A', '#CA8A04', '#DC2626', '#7C3AED', '#0891B2']
 
-function PreviewModal({ open, onClose, report, loading }) {
+function PreviewModal({ open, onClose, report, loading, onDownload, downloading }) {
   if (!open) return null
   const chartData = report?.chart_data || []
   const tableData = report?.table_data || []
@@ -136,7 +136,9 @@ function PreviewModal({ open, onClose, report, loading }) {
           )}
           <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
             <Button variant="secondary" onClick={onClose}>Close</Button>
-            <Button><Download size={14} /> Download Report</Button>
+            <Button onClick={onDownload} disabled={downloading}>
+              <Download size={14} /> {downloading ? 'Downloading…' : 'Download Report'}
+            </Button>
           </div>
         </div>
       )}
@@ -149,8 +151,10 @@ export default function ReportsPage() {
   const queryClient = useQueryClient()
   const [filters, setFilters] = useState({ barangay_id: '', date_from: '', date_to: '' })
   const [preview, setPreview] = useState(null)
+  const [previewType, setPreviewType] = useState(null)
   const [previewLoading, setPreviewLoading] = useState(false)
   const [downloadingId, setDownloadingId] = useState(null)
+  const [previewDownloading, setPreviewDownloading] = useState(false)
 
   const { data: reports, isLoading: reportsLoading } = useQuery({ queryKey: ['reports'], queryFn: reportService.list })
   const { data: lookups } = useQuery({ queryKey: ['lookups'], queryFn: lookupService.all })
@@ -162,14 +166,29 @@ export default function ReportsPage() {
   })
 
   const handlePreview = async (reportType) => {
-    setPreview(null); setPreviewLoading(true)
+    setPreview(null); setPreviewType(reportType); setPreviewLoading(true)
     try {
       const data = await reportService.preview({ report_type: reportType, ...filters })
       setPreview(data)
     } catch {
       toast({ message: 'Failed to load preview.', type: 'error' })
     } finally {
-      setPreviewLoading(false) }
+      setPreviewLoading(false)
+    }
+  }
+
+  const handlePreviewDownload = async () => {
+    if (!previewType) return
+    setPreviewDownloading(true)
+    try {
+      const generated = await reportService.generate({ report_type: previewType, ...filters })
+      queryClient.invalidateQueries({ queryKey: ['reports'] })
+      await reportService.download(generated)
+    } catch {
+      toast({ message: 'Failed to download report.', type: 'error' })
+    } finally {
+      setPreviewDownloading(false)
+    }
   }
 
   const handleDownload = async (report) => {
@@ -309,9 +328,11 @@ export default function ReportsPage() {
 
       <PreviewModal
         open={!!preview || previewLoading}
-        onClose={() => { setPreview(null); setPreviewLoading(false) }}
+        onClose={() => { setPreview(null); setPreviewType(null); setPreviewLoading(false) }}
         report={preview}
         loading={previewLoading && !preview}
+        onDownload={handlePreviewDownload}
+        downloading={previewDownloading}
       />
     </div>
   )
