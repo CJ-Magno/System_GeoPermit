@@ -138,8 +138,84 @@ class ReportController extends Controller
         ], 'Report generated.');
     }
 
-    public function download(int $id): JsonResponse
+    public function download(Report $report): \Symfony\Component\HttpFoundation\StreamedResponse
     {
-        return $this->error('Report download not available yet.', 404);
+        $label    = str_replace('_', '-', $report->report_type);
+        $filename = "{$label}_{$report->generated_at->format('Ymd_His')}.csv";
+
+        return response()->streamDownload(function () use ($report) {
+            $out = fopen('php://output', 'w');
+
+            switch ($report->report_type) {
+                case 'building_inventory':
+                case 'inventory_summary':
+                    fputcsv($out, ['Building Code', 'Building Name', 'Barangay', 'Type', 'Status']);
+                    Building::with(['buildingType', 'barangay', 'buildingStatus'])
+                        ->chunk(200, function ($rows) use ($out) {
+                            foreach ($rows as $b) {
+                                fputcsv($out, [
+                                    $b->building_code,
+                                    $b->building_name,
+                                    $b->barangay?->barangay_name,
+                                    $b->buildingType?->type_name,
+                                    $b->buildingStatus?->status_name,
+                                ]);
+                            }
+                        });
+                    break;
+
+                case 'hazard_exposure':
+                    fputcsv($out, ['Building Name', 'Barangay', 'Risk Level']);
+                    Building::with('barangay')
+                        ->chunk(200, function ($rows) use ($out) {
+                            foreach ($rows as $b) {
+                                fputcsv($out, [
+                                    $b->building_name,
+                                    $b->barangay?->barangay_name,
+                                    $b->risk_level ?? 'Unknown',
+                                ]);
+                            }
+                        });
+                    break;
+
+                case 'inspection_findings':
+                    fputcsv($out, ['Permit Number', 'Building', 'Status']);
+                    Permit::with(['building', 'permitStatus'])->whereHas('findings')
+                        ->chunk(200, function ($rows) use ($out) {
+                            foreach ($rows as $p) {
+                                fputcsv($out, [
+                                    $p->permit_number,
+                                    $p->building?->building_name,
+                                    $p->permitStatus?->status_name,
+                                ]);
+                            }
+                        });
+                    break;
+
+                default: // permit_compliance
+                    fputcsv($out, ['Permit Number', 'Building', 'Type', 'Status', 'Expiry Date']);
+                    $params = $report->parameters ?? [];
+                    Permit::with(['permitType', 'permitStatus', 'building'])
+                        ->when($params['barangay_id'] ?? null, fn ($q) => $q->whereHas('building', fn ($b) => $b->where('barangay_id', $params['barangay_id'])))
+                        ->when($params['date_from']   ?? null, fn ($q) => $q->where('issue_date', '>=', $params['date_from']))
+                        ->when($params['date_to']     ?? null, fn ($q) => $q->where('issue_date', '<=', $params['date_to']))
+                        ->chunk(200, function ($rows) use ($out) {
+                            foreach ($rows as $p) {
+                                fputcsv($out, [
+                                    $p->permit_number,
+                                    $p->building?->building_name,
+                                    $p->permitType?->type_name,
+                                    $p->permitStatus?->status_name,
+                                    $p->expiry_date?->toDateString(),
+                                ]);
+                            }
+                        });
+            }
+
+            fclose($out);
+        }, $filename, [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+        ]);
     }
 }

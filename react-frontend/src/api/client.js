@@ -21,12 +21,24 @@ client.interceptors.response.use(
     }
     return res
   },
-  (err) => {
-    // Only force-redirect to login for expired sessions, not for a failed login attempt itself
+  async (err) => {
     if (err.response?.status === 401 && !err.config?.url?.includes('auth/login')) {
-      localStorage.removeItem('geopermit_token')
-      localStorage.removeItem('geopermit_user')
-      window.location.href = '/login'
+      // Blob responses need to be parsed to check if it's really a 401 JSON
+      if (err.config?.responseType === 'blob' && err.response.data instanceof Blob) {
+        try {
+          const text = await err.response.data.text()
+          const json = JSON.parse(text)
+          if (json.success === false) {
+            localStorage.removeItem('geopermit_token')
+            localStorage.removeItem('geopermit_user')
+            window.location.href = '/login'
+          }
+        } catch { /* not JSON — ignore */ }
+      } else {
+        localStorage.removeItem('geopermit_token')
+        localStorage.removeItem('geopermit_user')
+        window.location.href = '/login'
+      }
     }
     return Promise.reject(err)
   },
