@@ -4,27 +4,49 @@ import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import { useToast } from '../../components/ui/Toast'
 import { useAuth } from '../../context/AuthContext'
+import { authService } from '../../services/auth'
 import { initials } from '../../utils/formatters'
 
 const inputCls = "w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
 
 export default function ProfilePage() {
-  const { user } = useAuth()
+  const { user, refreshUser } = useAuth()
   const toast = useToast()
   const [infoForm, setInfoForm] = useState({ first_name: user?.first_name || '', last_name: user?.last_name || '', email: user?.email || '' })
+  const [infoErrors, setInfoErrors] = useState({})
   const [pwForm, setPwForm] = useState({ current_password: '', password: '', password_confirmation: '' })
   const [pwErrors, setPwErrors] = useState({})
 
   const infoMutation = useMutation({
-    mutationFn: async (data) => { await new Promise(r => setTimeout(r, 600)); return data },
-    onSuccess: () => toast({ message: 'Profile updated.' }),
-    onError: () => toast({ message: 'Failed to update profile.', type: 'error' }),
+    mutationFn: (data) => authService.updateProfile(data),
+    onSuccess: (res) => {
+      refreshUser(res.data ?? res)
+      toast({ message: 'Profile updated.' })
+      setInfoErrors({})
+    },
+    onError: (err) => {
+      if (err?.response?.status === 422 && err.response.data?.errors) {
+        setInfoErrors(Object.fromEntries(Object.entries(err.response.data.errors).map(([k, v]) => [k, v[0]])))
+      } else {
+        toast({ message: err?.response?.data?.message || 'Failed to update profile.', type: 'error' })
+      }
+    },
   })
 
   const pwMutation = useMutation({
-    mutationFn: async (data) => { await new Promise(r => setTimeout(r, 600)); return data },
-    onSuccess: () => { toast({ message: 'Password changed.' }); setPwForm({ current_password: '', password: '', password_confirmation: '' }) },
-    onError: () => toast({ message: 'Failed to change password.', type: 'error' }),
+    mutationFn: (data) => authService.changePassword(data),
+    onSuccess: () => {
+      toast({ message: 'Password changed successfully.' })
+      setPwForm({ current_password: '', password: '', password_confirmation: '' })
+      setPwErrors({})
+    },
+    onError: (err) => {
+      if (err?.response?.status === 422 && err.response.data?.errors) {
+        setPwErrors(Object.fromEntries(Object.entries(err.response.data.errors).map(([k, v]) => [k, v[0]])))
+      } else {
+        toast({ message: err?.response?.data?.message || 'Failed to change password.', type: 'error' })
+      }
+    },
   })
 
   const handlePwSubmit = (e) => {
@@ -49,7 +71,7 @@ export default function ProfilePage() {
           <div>
             <div className="text-lg font-semibold text-gray-900">{name}</div>
             <div className="text-sm text-gray-500">{user?.email}</div>
-            <div className="text-xs text-gray-400 mt-0.5">{user?.role_name}</div>
+            <div className="text-xs text-gray-400 mt-0.5">{user?.role?.role_name ?? user?.role_name}</div>
           </div>
         </div>
       </Card>
@@ -60,15 +82,18 @@ export default function ProfilePage() {
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1">First Name</label>
               <input className={inputCls} value={infoForm.first_name} onChange={e => setInfoForm(f => ({ ...f, first_name: e.target.value }))} />
+              {infoErrors.first_name && <p className="text-xs text-red-500 mt-0.5">{infoErrors.first_name}</p>}
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1">Last Name</label>
               <input className={inputCls} value={infoForm.last_name} onChange={e => setInfoForm(f => ({ ...f, last_name: e.target.value }))} />
+              {infoErrors.last_name && <p className="text-xs text-red-500 mt-0.5">{infoErrors.last_name}</p>}
             </div>
           </div>
           <div>
             <label className="block text-xs font-medium text-gray-600 mb-1">Email</label>
             <input className={inputCls} type="email" value={infoForm.email} onChange={e => setInfoForm(f => ({ ...f, email: e.target.value }))} />
+            {infoErrors.email && <p className="text-xs text-red-500 mt-0.5">{infoErrors.email}</p>}
           </div>
           <Button type="submit" disabled={infoMutation.isPending}>{infoMutation.isPending ? 'Saving…' : 'Save Changes'}</Button>
         </form>

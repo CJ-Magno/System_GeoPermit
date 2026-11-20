@@ -166,7 +166,7 @@ class ReportController extends Controller
 
                 case 'hazard_exposure':
                     fputcsv($out, ['Building Name', 'Barangay', 'Risk Level']);
-                    Building::with('barangay')
+                    Building::with(['barangay', 'hazardAssessments'])
                         ->chunk(200, function ($rows) use ($out) {
                             foreach ($rows as $b) {
                                 fputcsv($out, [
