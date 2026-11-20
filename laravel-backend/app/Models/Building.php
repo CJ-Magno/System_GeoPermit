@@ -66,13 +66,14 @@ class Building extends Model
         return $this->hasMany(BuildingDocument::class, 'building_id', 'building_id');
     }
 
-    public function getRiskLevelAttribute(): string
+    public function getRiskLevelAttribute(): ?string
     {
         $levels = $this->hazardAssessments->pluck('hazard_level');
+        if ($levels->isEmpty()) return null;
         $priority = ['High', 'Moderate-to-High', 'Moderate', 'Low'];
         foreach ($priority as $p) {
             if ($levels->contains($p)) return $p;
         }
-        return 'Low';
+        return null;
     }
 }
