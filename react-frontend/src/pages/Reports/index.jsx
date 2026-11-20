@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileText, BarChart2, Map, Users, Download, Eye, SlidersHorizontal, ChevronDown, Clock } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts'
 import Card from '../../components/ui/Card'
@@ -155,11 +155,21 @@ export default function ReportsPage() {
   const { data: reports, isLoading: reportsLoading } = useQuery({ queryKey: ['reports'], queryFn: reportService.list })
   const { data: lookups } = useQuery({ queryKey: ['lookups'], queryFn: lookupService.all })
 
-  const generateMutation = useMutation({
-    mutationFn: ({ report_type }) => reportService.generate({ report_type, ...filters }),
-    onSuccess: () => { toast({ message: 'Report generated successfully.' }); queryClient.invalidateQueries({ queryKey: ['reports'] }) },
-    onError: () => toast({ message: 'Failed to generate report.', type: 'error' }),
-  })
+  const [loadingKey, setLoadingKey] = useState(null)
+
+  const handleGenerateDownload = async (reportType) => {
+    setLoadingKey(reportType)
+    try {
+      const generated = await reportService.generate({ report_type: reportType, ...filters })
+      queryClient.invalidateQueries({ queryKey: ['reports'] })
+      await reportService.download(generated)
+      toast({ message: 'Report generated successfully.' })
+    } catch {
+      toast({ message: 'Failed to generate report.', type: 'error' })
+    } finally {
+      setLoadingKey(null)
+    }
+  }
 
   const handlePreview = async (reportType) => {
     setPreview(null); setPreviewType(reportType); setPreviewLoading(true)
@@ -292,11 +302,11 @@ export default function ReportsPage() {
                     <Eye size={13} /> Preview
                   </button>
                   <button
-                    disabled={generateMutation.isPending}
-                    onClick={() => generateMutation.mutate({ report_type: rt.key })}
+                    disabled={loadingKey !== null}
+                    onClick={() => handleGenerateDownload(rt.key)}
                     className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 transition-colors"
                   >
-                    <Download size={13} /> Generate
+                    <Download size={13} /> {loadingKey === rt.key ? 'Downloading…' : 'Generate'}
                   </button>
                 </div>
               </div>

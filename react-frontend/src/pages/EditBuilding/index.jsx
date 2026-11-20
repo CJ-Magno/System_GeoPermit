@@ -87,7 +87,7 @@ export default function EditBuildingPage() {
         longitude: building.longitude || '',
         elevation_m: building.elevation_m || '',
         coordinate_source: building.coordinate_source || '',
-        hazards: (building.hazards || []).map(h => ({
+        hazards: (building.hazard_assessments || []).map(h => ({
           hazard_assessment_id: h.hazard_assessment_id ?? null,
           // Older payloads/mocks may only carry the type name
           hazard_type_id: String(h.hazard_type_id ?? lookups?.hazard_types?.find(t => t.hazard_name === h.hazard_type)?.hazard_type_id ?? ''),
