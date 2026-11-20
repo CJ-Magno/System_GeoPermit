@@ -66,6 +66,10 @@ class PermitController extends Controller
 
     public function store(StorePermitRequest $request): JsonResponse
     {
+        if ($request->user()->isPersonnel()) {
+            return $this->forbidden('Personnel accounts cannot create permit records.');
+        }
+
         $validated = $request->validated();
         $documentIds = $validated['documents'] ?? [];
         unset($validated['documents']);
@@ -136,6 +140,10 @@ class PermitController extends Controller
 
     public function update(UpdatePermitRequest $request, int $id): JsonResponse
     {
+        if ($request->user()->isPersonnel()) {
+            return $this->forbidden('Personnel accounts cannot modify permit records.');
+        }
+
         $permit = Permit::find($id);
 
         if (! $permit) {
@@ -173,6 +181,10 @@ class PermitController extends Controller
 
     public function upsertDocument(Request $request, int $permitId): JsonResponse
     {
+        if ($request->user()->isPersonnel()) {
+            return $this->forbidden('Personnel accounts cannot modify document records.');
+        }
+
         $permit = Permit::find($permitId);
         if (! $permit) {
             return $this->notFound('Permit not found.');
@@ -208,6 +220,10 @@ class PermitController extends Controller
 
     public function bulkMarkOnFile(Request $request, int $permitId): JsonResponse
     {
+        if ($request->user()->isPersonnel()) {
+            return $this->forbidden('Personnel accounts cannot modify document records.');
+        }
+
         $permit = Permit::find($permitId);
         if (! $permit) {
             return $this->notFound('Permit not found.');
@@ -273,6 +289,10 @@ class PermitController extends Controller
 
     public function storeFind(Request $request, int $permitId): JsonResponse
     {
+        if ($request->user()->isPersonnel()) {
+            return $this->forbidden('Personnel accounts cannot create findings.');
+        }
+
         $permit = Permit::find($permitId);
         if (! $permit) {
             return $this->notFound('Permit not found.');
@@ -303,6 +323,10 @@ class PermitController extends Controller
 
     public function updateFind(Request $request, int $findingId): JsonResponse
     {
+        if ($request->user()->isPersonnel()) {
+            return $this->forbidden('Personnel accounts cannot modify findings.');
+        }
+
         $finding = \App\Models\PermitFinding::find($findingId);
         if (! $finding) {
             return $this->notFound('Finding not found.');
@@ -321,6 +345,10 @@ class PermitController extends Controller
 
     public function resolveFind(Request $request, int $findingId): JsonResponse
     {
+        if ($request->user()->isPersonnel()) {
+            return $this->forbidden('Personnel accounts cannot resolve findings.');
+        }
+
         $finding = \App\Models\PermitFinding::find($findingId);
 
         if (! $finding) {
