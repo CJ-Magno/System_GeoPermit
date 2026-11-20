@@ -64,6 +64,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::put('buildings/{building}',   [BuildingController::class, 'update'])->name('buildings.update');
         Route::delete('buildings/{building}',[BuildingController::class, 'destroy'])->name('buildings.destroy');
 
+        Route::post('buildings/{building}/landscape/auto-detect',    [BuildingController::class, 'autoDetectLandscape'])->name('buildings.landscape.auto');
         Route::post('buildings/{building}/landscape',               [BuildingController::class, 'storeLandscape'])->name('buildings.landscape.store');
         Route::delete('buildings/{building}/landscape/{feature}',   [BuildingController::class, 'destroyLandscape'])->name('buildings.landscape.destroy');
 
