@@ -116,6 +116,14 @@ class PermitController extends Controller
             return $this->notFound('Permit not found.');
         }
 
+        // Keep status accurate whenever the permit is viewed
+        $this->syncPermitStatus($permit);
+        $permit->refresh()->load([
+            'building.barangay', 'permitType', 'permitStatus',
+            'recordedBy', 'documents.documentType', 'documents.uploadedBy',
+            'complianceChecks.checkedBy', 'findings.reportedBy', 'findings.resolvedBy',
+        ]);
+
         return $this->success(new PermitResource($permit));
     }
 
