@@ -75,6 +75,10 @@ export const permitService = {
     const res = await client.put(`/permits/${id}`, data)
     return res.data
   },
+  async updateDocumentStatus(permitId, { document_type_id, verification_status }) {
+    const res = await client.put(`/permits/${permitId}/documents`, { document_type_id, verification_status })
+    return res.data
+  },
   async resolveFinding(findingId) {
     if (USE_MOCK) {
       await delay(400)

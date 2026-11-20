@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, XCircle, Circle, Building2, FileText, ClipboardList, AlertTriangle } from 'lucide-react'
+import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
+import { CheckCircle2, XCircle, Circle, Building2, FileText, ClipboardList, AlertTriangle, ChevronDown } from 'lucide-react'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import { StatusBadge } from '../../components/ui/Badge'
@@ -10,6 +10,7 @@ import { formatDate, formatDateTime } from '../../utils/formatters'
 import { permitService } from '../../services/permits'
 import { lookupService } from '../../services/lookups'
 import { useAuth } from '../../context/AuthContext'
+import { useToast } from '../../components/ui/Toast'
 
 const TABS = [
   { key: 'info', label: 'Permit Info', icon: FileText },
@@ -27,20 +28,53 @@ function Field({ label, value }) {
   )
 }
 
-function DocRow({ doc, pending = false }) {
-  // "pending" prop = document type exists in lookups but no record submitted yet (fully missing)
+const DOC_STATUSES = [
+  { value: 'On File',          label: 'On File',           bg: 'bg-green-50',  text: 'text-green-700',  icon: <CheckCircle2 size={14} className="text-green-600" /> },
+  { value: 'For Verification', label: 'For Verification',  bg: 'bg-amber-50',  text: 'text-amber-700',  icon: <Circle      size={14} className="text-amber-500" /> },
+  { value: 'Rejected',         label: 'Rejected',          bg: 'bg-red-50',    text: 'text-red-700',    icon: <XCircle     size={14} className="text-red-500"   /> },
+]
+
+function DocRow({ doc, pending = false, canEdit = false, onStatusChange, saving = false }) {
+  const [open, setOpen] = useState(false)
+
   if (pending) {
+    const docTypeId = doc.document_type_id
     return (
       <div className="flex items-center justify-between p-3.5 rounded-lg bg-red-50 border border-red-100">
         <div className="flex items-center gap-3">
           <XCircle size={16} className="text-red-500 flex-shrink-0" />
           <div className="text-sm text-red-700">{doc.document_name}</div>
         </div>
-        <span className="text-xs font-semibold text-red-600">Not Submitted</span>
+        {canEdit && onStatusChange ? (
+          <div className="relative">
+            <button
+              onClick={() => setOpen(o => !o)}
+              disabled={saving}
+              className="flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-800 disabled:opacity-50"
+            >
+              Not Submitted <ChevronDown size={11} />
+            </button>
+            {open && (
+              <div className="absolute right-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10 py-1">
+                {DOC_STATUSES.map(s => (
+                  <button
+                    key={s.value}
+                    onClick={() => { setOpen(false); onStatusChange(docTypeId, s.value) }}
+                    className={`flex items-center gap-2 w-full px-3 py-2 text-xs hover:bg-gray-50 ${s.text}`}
+                  >
+                    {s.icon} {s.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <span className="text-xs font-semibold text-red-600">Not Submitted</span>
+        )}
       </div>
     )
   }
-  // verification_status drives the visual state
+
   const vs = doc.verification_status || 'Pending'
   const isVerified = vs === 'On File'
   const isPending  = !isVerified && vs !== 'Rejected' && vs !== 'Revoked'
@@ -49,6 +83,7 @@ function DocRow({ doc, pending = false }) {
     : isPending
       ? { bg: 'bg-amber-50 border border-amber-100', icon: <Circle size={16} className="text-amber-500 flex-shrink-0" />, label: 'For Verification', labelClass: 'text-amber-700' }
       : { bg: 'bg-red-50', icon: <XCircle size={16} className="text-red-500 flex-shrink-0" />, label: vs, labelClass: 'text-red-600' }
+
   return (
     <div className={`flex items-center justify-between p-3.5 rounded-lg ${cfg.bg}`}>
       <div className="flex items-center gap-3">
@@ -59,7 +94,32 @@ function DocRow({ doc, pending = false }) {
           {doc.uploaded_at && <div className="text-xs text-gray-400">{formatDate(doc.uploaded_at)}</div>}
         </div>
       </div>
-      <span className={`text-xs font-semibold ${cfg.labelClass}`}>{cfg.label}</span>
+      {canEdit && onStatusChange ? (
+        <div className="relative">
+          <button
+            onClick={() => setOpen(o => !o)}
+            disabled={saving}
+            className={`flex items-center gap-1 text-xs font-semibold ${cfg.labelClass} hover:opacity-70 disabled:opacity-50`}
+          >
+            {cfg.label} <ChevronDown size={11} />
+          </button>
+          {open && (
+            <div className="absolute right-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10 py-1">
+              {DOC_STATUSES.map(s => (
+                <button
+                  key={s.value}
+                  onClick={() => { setOpen(false); onStatusChange(doc.document_type_id, s.value) }}
+                  className={`flex items-center gap-2 w-full px-3 py-2 text-xs hover:bg-gray-50 ${s.text} ${vs === s.value ? 'font-semibold' : ''}`}
+                >
+                  {s.icon} {s.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        <span className={`text-xs font-semibold ${cfg.labelClass}`}>{cfg.label}</span>
+      )}
     </div>
   )
 }
@@ -88,9 +148,30 @@ function TabBar({ tabs, active, onSelect }) {
 export default function PermitDetailPage() {
   const { id } = useParams()
   const { canEdit } = useAuth()
+  const toast = useToast()
   const queryClient = useQueryClient()
   const [tab, setTab] = useState('info')
   const [resolvingId, setResolvingId] = useState(null)
+  const [savingDocTypeId, setSavingDocTypeId] = useState(null)
+
+  const docStatusMutation = useMutation({
+    mutationFn: ({ document_type_id, verification_status }) =>
+      permitService.updateDocumentStatus(id, { document_type_id, verification_status }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['permit', id] })
+      toast({ message: 'Document status updated.' })
+      setSavingDocTypeId(null)
+    },
+    onError: () => {
+      toast({ message: 'Failed to update document status.', type: 'error' })
+      setSavingDocTypeId(null)
+    },
+  })
+
+  const handleDocStatus = (document_type_id, verification_status) => {
+    setSavingDocTypeId(document_type_id)
+    docStatusMutation.mutate({ document_type_id, verification_status })
+  }
 
   const { data: permit, isLoading } = useQuery({
     queryKey: ['permit', id],
@@ -198,13 +279,13 @@ export default function PermitDetailPage() {
                 }).map(type => {
                   const submitted = submittedMap[type.document_type_id]
                   return submitted
-                    ? <DocRow key={type.document_type_id} doc={submitted} />
-                    : <DocRow key={type.document_type_id} doc={type} pending />
+                    ? <DocRow key={type.document_type_id} doc={submitted} canEdit={canEdit} onStatusChange={handleDocStatus} saving={savingDocTypeId === submitted.document_type_id} />
+                    : <DocRow key={type.document_type_id} doc={type} pending canEdit={canEdit} onStatusChange={handleDocStatus} saving={savingDocTypeId === type.document_type_id} />
                 })}
                 {conditionalSubmitted.length > 0 && (
                   <>
                     <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mt-4 mb-1">Conditional / Agency Clearances (Submitted)</p>
-                    {conditionalSubmitted.map((doc, i) => <DocRow key={doc.permit_document_id ?? i} doc={doc} />)}
+                    {conditionalSubmitted.map((doc, i) => <DocRow key={doc.permit_document_id ?? i} doc={doc} canEdit={canEdit} onStatusChange={handleDocStatus} saving={savingDocTypeId === doc.document_type_id} />)}
                   </>
                 )}
               </div>
@@ -256,17 +337,7 @@ export default function PermitDetailPage() {
               {verifiedDocs.length ? (
                 <div className="space-y-2">
                   {verifiedDocs.map((doc, i) => (
-                    <div key={doc.permit_document_id ?? i} className="flex items-center justify-between p-3.5 rounded-lg bg-green-50">
-                      <div className="flex items-center gap-3">
-                        <CheckCircle2 size={16} className="text-green-600 flex-shrink-0" />
-                        <div>
-                          <div className="text-sm font-medium text-gray-800">{doc.document_type}</div>
-                          {doc.file_name && <div className="text-xs text-gray-500">{doc.file_name}</div>}
-                          {doc.uploaded_at && <div className="text-xs text-gray-400">{formatDate(doc.uploaded_at)}</div>}
-                        </div>
-                      </div>
-                      <span className="text-xs font-semibold text-green-700">On File</span>
-                    </div>
+                    <DocRow key={doc.permit_document_id ?? i} doc={doc} canEdit={canEdit} onStatusChange={handleDocStatus} saving={savingDocTypeId === doc.document_type_id} />
                   ))}
                 </div>
               ) : (
