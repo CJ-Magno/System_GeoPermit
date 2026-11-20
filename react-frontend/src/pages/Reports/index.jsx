@@ -18,40 +18,36 @@ const REPORT_TYPES = [
     label: 'Permit Compliance Summary',
     icon: FileText,
     desc: 'Overview of permit statuses across all public buildings.',
-    gradient: 'linear-gradient(135deg, #123B5D 0%, #1976A5 100%)',
-    shadow: 'rgba(18,59,93,0.25)',
-    accent: '#E6F3FA',
-    accentBorder: '#B3D9EF',
+    accent: '#1D4ED8',
+    iconBg: '#EFF6FF',
+    borderColor: '#BFDBFE',
   },
   {
     key: 'hazard_exposure',
     label: 'Hazard Exposure Report',
     icon: Map,
     desc: 'Buildings grouped by flood and landslide risk levels.',
-    gradient: 'linear-gradient(135deg, #EA580C 0%, #C2410C 100%)',
-    shadow: 'rgba(234,88,12,0.25)',
-    accent: '#FFF7ED',
-    accentBorder: '#FED7AA',
+    accent: '#B45309',
+    iconBg: '#FFFBEB',
+    borderColor: '#FDE68A',
   },
   {
     key: 'inventory_summary',
     label: 'Building Inventory Summary',
     icon: BarChart2,
     desc: 'Breakdown of public buildings by type and barangay.',
-    gradient: 'linear-gradient(135deg, #2C9C85 0%, #1D8A74 100%)',
-    shadow: 'rgba(44,156,133,0.25)',
-    accent: '#E8F7F5',
-    accentBorder: '#A8E5DC',
+    accent: '#065F46',
+    iconBg: '#ECFDF5',
+    borderColor: '#A7F3D0',
   },
   {
     key: 'inspection_findings',
     label: 'Inspection Findings Log',
     icon: Users,
     desc: 'Summary of compliance findings and their resolution status.',
-    gradient: 'linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%)',
-    shadow: 'rgba(124,58,237,0.25)',
-    accent: '#F5F3FF',
-    accentBorder: '#DDD6FE',
+    accent: '#4C1D95',
+    iconBg: '#F5F3FF',
+    borderColor: '#DDD6FE',
   },
 ]
 
@@ -84,7 +80,7 @@ function PreviewModal({ open, onClose, report, loading, onDownload, downloading 
       ) : (
         <div className="space-y-6">
           {chartData.length > 0 && (
-            <div className="bg-gray-50 rounded-xl p-4">
+            <div className="bg-gray-50 rounded-lg p-4">
               <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4">
                 {report?.chart_type === 'pie' ? 'Distribution' : 'Summary'}
               </p>
@@ -103,7 +99,7 @@ function PreviewModal({ open, onClose, report, loading, onDownload, downloading 
                     <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#6B7280' }} axisLine={false} tickLine={false} />
                     <YAxis tick={{ fontSize: 11, fill: '#6B7280' }} axisLine={false} tickLine={false} />
                     <Tooltip cursor={{ fill: '#F3F4F6' }} />
-                    <Bar dataKey="value" fill="#1976A5" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="value" fill="#1D4ED8" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 )}
               </ResponsiveContainer>
@@ -112,7 +108,7 @@ function PreviewModal({ open, onClose, report, loading, onDownload, downloading 
           {tableData.length > 0 && (
             <div>
               <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Records</p>
-              <div className="rounded-xl border border-gray-200 overflow-hidden">
+              <div className="rounded-lg border border-gray-200 overflow-hidden">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-gray-50 border-b border-gray-200">
@@ -209,7 +205,7 @@ export default function ReportsPage() {
           type="button"
           disabled={downloadingId === r.report_id}
           onClick={() => handleDownload(r)}
-          className="flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 disabled:opacity-50"
+          className="flex items-center gap-1.5 text-xs font-medium text-blue-700 hover:text-blue-800 disabled:opacity-50"
         >
           <Download size={12} /> {downloadingId === r.report_id ? 'Downloading…' : 'Download'}
         </button>
@@ -220,12 +216,12 @@ export default function ReportsPage() {
   return (
     <div className="space-y-5">
       {/* Filters bar */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
+      <div className="bg-white rounded-lg border border-gray-200">
         <div className="flex items-center gap-3 px-5 py-3.5 border-b border-gray-100">
-          <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: 'linear-gradient(135deg,#123B5D,#1976A5)' }}>
-            <SlidersHorizontal size={14} className="text-blue-200" />
+          <div className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center">
+            <SlidersHorizontal size={14} className="text-gray-500" />
           </div>
-          <h2 className="text-sm font-bold text-[#263746]">Report Filters</h2>
+          <h2 className="text-sm font-semibold text-gray-800">Report Filters</h2>
           <span className="text-xs text-gray-400 ml-1">— applied to all report types below</span>
         </div>
         <div className="px-5 py-4 flex flex-wrap gap-4">
@@ -233,7 +229,7 @@ export default function ReportsPage() {
             <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Barangay</label>
             <div className="relative">
               <select
-                className="w-full pl-3 pr-8 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-400 appearance-none bg-white"
+                className="w-full pl-3 pr-8 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 appearance-none bg-white"
                 value={filters.barangay_id}
                 onChange={e => setFilters(f => ({ ...f, barangay_id: e.target.value }))}
               >
@@ -247,7 +243,7 @@ export default function ReportsPage() {
             <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Date From</label>
             <input
               type="date"
-              className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-400"
+              className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
               value={filters.date_from}
               onChange={e => setFilters(f => ({ ...f, date_from: e.target.value }))}
             />
@@ -256,7 +252,7 @@ export default function ReportsPage() {
             <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Date To</label>
             <input
               type="date"
-              className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-400"
+              className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
               value={filters.date_to}
               onChange={e => setFilters(f => ({ ...f, date_to: e.target.value }))}
             />
@@ -271,21 +267,19 @@ export default function ReportsPage() {
           return (
             <div
               key={rt.key}
-              className="group bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden"
+              className="bg-white rounded-lg border border-gray-200 overflow-hidden"
             >
-              {/* Top accent strip */}
-              <div className="h-1" style={{ background: rt.gradient }} />
+              <div className="h-0.5" style={{ backgroundColor: rt.accent }} />
               <div className="p-5">
                 <div className="flex items-start gap-4">
-                  {/* Gradient icon */}
                   <div
-                    className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-md"
-                    style={{ background: rt.gradient, boxShadow: `0 6px 16px ${rt.shadow}` }}
+                    className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
+                    style={{ backgroundColor: rt.iconBg }}
                   >
-                    <Icon size={22} className="text-white" strokeWidth={1.75} />
+                    <Icon size={18} style={{ color: rt.accent }} />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-bold text-[#263746] leading-snug">{rt.label}</div>
+                    <div className="text-sm font-semibold text-gray-800 leading-snug">{rt.label}</div>
                     <div className="text-xs text-gray-500 mt-1 leading-relaxed">{rt.desc}</div>
                   </div>
                 </div>
@@ -293,16 +287,14 @@ export default function ReportsPage() {
                 <div className="flex gap-2 mt-4">
                   <button
                     onClick={() => handlePreview(rt.key)}
-                    className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl border transition-colors hover:bg-gray-50"
-                    style={{ borderColor: rt.accentBorder, color: '#374151', backgroundColor: rt.accent }}
+                    className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg border border-gray-200 text-gray-600 bg-gray-50 hover:bg-gray-100 transition-colors"
                   >
                     <Eye size={13} /> Preview
                   </button>
                   <button
                     disabled={generateMutation.isPending}
                     onClick={() => generateMutation.mutate({ report_type: rt.key })}
-                    className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl text-white transition-all disabled:opacity-50 hover:opacity-90 active:scale-[0.97]"
-                    style={{ background: rt.gradient, boxShadow: `0 3px 10px ${rt.shadow}` }}
+                    className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 transition-colors"
                   >
                     <Download size={13} /> Generate
                   </button>
@@ -314,12 +306,12 @@ export default function ReportsPage() {
       </div>
 
       {/* History */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
         <div className="flex items-center gap-3 px-5 py-3.5 border-b border-gray-100">
-          <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center">
-            <Clock size={14} className="text-slate-500" />
+          <div className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center">
+            <Clock size={14} className="text-gray-500" />
           </div>
-          <h2 className="text-sm font-bold text-[#263746]">Generated Reports History</h2>
+          <h2 className="text-sm font-semibold text-gray-800">Generated Reports History</h2>
         </div>
         <div className="p-5">
           <Table columns={historyColumns} data={reports || []} loading={reportsLoading} emptyMessage="No reports have been generated yet." />

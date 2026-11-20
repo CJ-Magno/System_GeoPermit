@@ -52,18 +52,17 @@ function SelectedPanel({ building, hazard, onClose }) {
   const color = riskHex(current)
   const [lng, lat] = building.geometry?.coordinates || []
   return (
-    <div className="absolute bottom-4 left-4 z-[1000] w-[calc(100%-2rem)] max-w-xs bg-white rounded-2xl shadow-2xl overflow-hidden" style={{ border: '1px solid rgba(0,0,0,0.08)' }}>
-      {/* Color accent bar */}
-      <div className="h-1" style={{ background: `linear-gradient(90deg, ${color}, ${color}99)` }} />
+    <div className="absolute bottom-4 left-4 z-[1000] w-[calc(100%-2rem)] max-w-xs bg-white rounded-lg border border-gray-200 overflow-hidden">
+      <div className="h-1" style={{ backgroundColor: color }} />
       <div className="p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: RISK_COLORS[current]?.bg || '#F1F5F9' }}>
+            <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: RISK_COLORS[current]?.bg || '#F3F4F6' }}>
               <Building2 size={20} style={{ color }} />
             </div>
             <div className="min-w-0">
               <div className="text-[10px] font-bold text-gray-400 tracking-widest uppercase">{b.building_code || 'Building'}</div>
-              <div className="text-sm font-bold text-[#263746] leading-snug">{b.building_name}</div>
+              <div className="text-sm font-semibold text-gray-900 leading-snug">{b.building_name}</div>
               <div className="flex items-center gap-1 text-xs text-gray-500 mt-0.5">
                 <MapPin size={10} /> {b.barangay_name}
               </div>
@@ -107,7 +106,7 @@ function SelectedPanel({ building, hazard, onClose }) {
 
         <Link
           to={`/buildings/${b.building_id}`}
-          className="mt-4 flex items-center justify-center gap-1.5 w-full text-xs font-semibold text-white bg-primary hover:bg-blue-700 rounded-lg py-2.5 transition-colors"
+          className="mt-4 flex items-center justify-center gap-1.5 w-full text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg py-2.5 transition-colors"
         >
           View building record <ArrowRight size={13} />
         </Link>
@@ -121,7 +120,7 @@ function SelectedPanel({ building, hazard, onClose }) {
 // Diamond marker so a candidate site never looks like a registered building (circles)
 const SITE_ICON = L.divIcon({
   className: '',
-  html: '<div style="width:16px;height:16px;transform:rotate(45deg);background:#123B5D;border:3px solid #fff;box-shadow:0 0 0 2px #123B5D,0 2px 6px rgba(0,0,0,.35)"></div>',
+  html: '<div style="width:16px;height:16px;transform:rotate(45deg);background:#1D4ED8;border:3px solid #fff;box-shadow:0 0 0 2px #1D4ED8,0 2px 6px rgba(0,0,0,.3)"></div>',
   iconSize: [16, 16],
   iconAnchor: [8, 8],
 })
@@ -169,9 +168,9 @@ function barangayAt(boundaries, lat, lng) {
 function ExposureBadge({ result }) {
   if (result?.status === 'exposed') return <RiskBadge level={result.level} />
   if (result?.status === 'no_identified_exposure') {
-    return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border" style={{ borderColor: RISK_COLORS.Low.hex, color: RISK_COLORS.Low.text }}>No identified exposure</span>
+    return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border" style={{ borderColor: RISK_COLORS.Low.hex, color: RISK_COLORS.Low.text }}>No identified exposure</span>
   }
-  return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600">No Available Hazard Data</span>
+  return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-600">No Available Hazard Data</span>
 }
 
 function SitePanel({ site, boundaries, onClose }) {
@@ -191,8 +190,8 @@ function SitePanel({ site, boundaries, onClose }) {
       <div className="p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-slate-100">
-              <Crosshair size={18} className="text-[#123B5D]" />
+            <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-gray-100">
+              <Crosshair size={18} className="text-gray-600" />
             </div>
             <div className="min-w-0">
               <div className="text-[11px] font-medium text-gray-400 tracking-wide">POTENTIAL SITE · NO BUILDING RECORD</div>
@@ -284,36 +283,34 @@ function FilterPanel({
   const hasFilters = barangayId || riskLevel || hazard !== 'overall'
 
   return (
-    <div className="absolute top-4 left-4 z-[1000] w-[calc(100%-5rem)] max-w-[272px] rounded-2xl shadow-2xl overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.12)' }}>
-      {/* Header — navy to match sidebar */}
+    <div className="absolute top-4 left-4 z-[1000] w-[calc(100%-5rem)] max-w-[272px] rounded-lg border border-gray-200 overflow-hidden bg-white">
       <button
         onClick={() => setOpen(o => !o)}
-        className="flex items-center justify-between w-full px-4 py-3 transition-colors"
-        style={{ background: 'linear-gradient(135deg, #123B5D 0%, #1976A5 100%)' }}
+        className="flex items-center justify-between w-full px-4 py-3 bg-gray-900 transition-colors hover:bg-gray-800"
         aria-expanded={open}
       >
-        <span className="flex items-center gap-2.5 text-sm font-semibold text-white">
-          <span className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'rgba(255,255,255,0.15)' }}>
-            <Layers size={14} className="text-blue-200" />
+        <span className="flex items-center gap-2.5 text-sm font-medium text-white">
+          <span className="w-7 h-7 rounded-md flex items-center justify-center bg-white/10">
+            <Layers size={14} className="text-gray-300" />
           </span>
           Layers &amp; Filters
         </span>
         <span className="flex items-center gap-2">
           {loading
             ? <Skeleton className="h-3 w-8" />
-            : <span className="text-[11px] font-semibold text-blue-300 tabular-nums">{shownCount}/{totalCount}</span>}
-          <ChevronDown size={15} className={`text-blue-300 transition-transform ${open ? 'rotate-180' : ''}`} />
+            : <span className="text-[11px] text-gray-400 tabular-nums">{shownCount}/{totalCount}</span>}
+          <ChevronDown size={15} className={`text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} />
         </span>
       </button>
 
       {open && (
-        <div className="px-4 pb-4 pt-3 space-y-4 max-h-[calc(100vh-260px)] overflow-y-auto bg-white rounded-b-2xl">
+        <div className="px-4 pb-4 pt-3 space-y-4 max-h-[calc(100vh-260px)] overflow-y-auto bg-white">
           {/* Barangay */}
           <div>
-            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Barangay</label>
+            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1.5">Barangay</label>
             <div className="relative">
               <select
-                className="w-full pl-3 pr-8 py-2 text-xs bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-400 appearance-none"
+                className="w-full pl-3 pr-8 py-2 text-xs bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 appearance-none"
                 value={barangayId}
                 onChange={e => setBarangayId(e.target.value)}
               >
@@ -326,18 +323,18 @@ function FilterPanel({
 
           {/* Hazard selector */}
           <div>
-            <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Hazard</div>
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl" style={{ backgroundColor: '#EEF2FF' }} role="radiogroup" aria-label="Hazard">
+            <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1.5">Hazard</div>
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-gray-100" role="radiogroup" aria-label="Hazard">
               {HAZARDS.map(h => (
                 <button
                   key={h.key}
                   role="radio"
                   aria-checked={hazard === h.key}
                   onClick={() => setHazard(h.key)}
-                  className={`py-1.5 text-[11px] font-semibold rounded-lg transition-all ${
+                  className={`py-1.5 text-[11px] font-medium rounded-md transition-all ${
                     hazard === h.key
-                      ? 'bg-white text-blue-700 shadow-sm'
-                      : 'text-indigo-400 hover:text-indigo-600'
+                      ? 'bg-white text-blue-700'
+                      : 'text-gray-500 hover:text-gray-700'
                   }`}
                 >
                   {h.label}
@@ -348,7 +345,7 @@ function FilterPanel({
 
           {/* Risk level chips */}
           <div>
-            <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">
+            <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1.5">
               {hazard === 'overall' ? 'Risk Level' : `${hazard} Risk`}
             </div>
             <div className="grid grid-cols-2 gap-1.5">
@@ -359,8 +356,8 @@ function FilterPanel({
                   <button
                     key={level}
                     onClick={() => setRiskLevel(active ? '' : level)}
-                    className={`flex items-center gap-1.5 px-2.5 py-2 rounded-xl border text-[11px] font-semibold text-left transition-all ${
-                      active ? 'shadow-sm scale-[1.02]' : 'border-gray-100 bg-gray-50 text-gray-600 hover:border-gray-200 hover:bg-white'
+                    className={`flex items-center gap-1.5 px-2.5 py-2 rounded-lg border text-[11px] font-medium text-left transition-all ${
+                      active ? '' : 'border-gray-200 bg-gray-50 text-gray-600 hover:bg-white'
                     }`}
                     style={active ? { backgroundColor: c.bg, borderColor: c.hex, color: c.text } : undefined}
                     aria-pressed={active}
@@ -376,8 +373,8 @@ function FilterPanel({
 
           {/* Layers */}
           <div>
-            <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Hazard Layers</div>
-            <div className="space-y-0.5 bg-gray-50 rounded-xl p-2">
+            <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-2">Hazard Layers</div>
+            <div className="space-y-0.5 bg-gray-50 rounded-lg p-2">
               <Toggle checked={showFlood} onChange={setShowFlood} label="Flood Hazard"
                 swatch={{ background: '#3B82F6', opacity: 0.7 }} hint={emptyLayers.flood ? 'No dataset loaded' : null} />
               <Toggle checked={showLandslide} onChange={setShowLandslide} label="Landslide Hazard"
@@ -390,8 +387,7 @@ function FilterPanel({
           {hasFilters && (
             <button
               onClick={onReset}
-              className="flex items-center justify-center gap-1.5 w-full py-2 text-xs font-semibold rounded-xl transition-colors"
-              style={{ color: '#1976A5', backgroundColor: '#E6F3FA', border: '1px solid #B3D9EF' }}
+              className="flex items-center justify-center gap-1.5 w-full py-2 text-xs font-medium rounded-lg border border-gray-200 text-gray-600 bg-gray-50 hover:bg-gray-100 transition-colors"
             >
               <RotateCcw size={12} /> Reset filters
             </button>
@@ -404,6 +400,11 @@ function FilterPanel({
 
 const isEmpty = (fc) => fc && !(fc.features?.length)
 
+const TILES = {
+  street:    { url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '&copy; OpenStreetMap contributors' },
+  satellite: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attribution: 'Tiles &copy; Esri' },
+}
+
 export default function MapPage() {
   const [selectedBuilding, setSelectedBuilding] = useState(null)
   const [barangayId, setBarangayId] = useState('')
@@ -412,6 +413,7 @@ export default function MapPage() {
   const [showFlood, setShowFlood] = useState(true)
   const [showLandslide, setShowLandslide] = useState(true)
   const [showBoundaries, setShowBoundaries] = useState(true)
+  const [satellite, setSatellite] = useState(false)
   const { canEdit } = useAuth()
   const [assessMode, setAssessMode] = useState(false)
   const [site, setSite] = useState(null) // { lat, lng } of a potential (unbuilt) location
@@ -454,7 +456,7 @@ export default function MapPage() {
         style={{ height: '100%', width: '100%' }}
         zoomControl={false}
       >
-        <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" />
+        <TileLayer url={TILES[satellite ? 'satellite' : 'street'].url} attribution={TILES[satellite ? 'satellite' : 'street'].attribution} />
         {/* Top-right so the Layers & Filters panel (top-left) doesn't cover it */}
         <ZoomControl position="topright" />
         <FitToBarangay barangayId={barangayId} features={inBarangay} />
@@ -511,17 +513,25 @@ export default function MapPage() {
         </div>
       )}
 
+      {/* Satellite / street toggle */}
+      <button
+        onClick={() => setSatellite(s => !s)}
+        className="absolute bottom-6 right-4 z-[1000] flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-medium bg-white border-gray-200 text-gray-700 hover:bg-gray-50 shadow transition-colors"
+      >
+        <Layers size={13} />
+        {satellite ? 'Street' : 'Satellite'}
+      </button>
+
       {/* Assess-location mode toggle (authorized MEO personnel) */}
       {canEdit && (
         <button
           onClick={() => { setAssessMode(m => !m); setOutsideHint(false) }}
           aria-pressed={assessMode}
-          className={`absolute top-4 right-14 z-[1000] flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl shadow-xl border text-xs font-semibold transition-all ${
+          className={`absolute top-4 right-14 z-[1000] flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border text-xs font-medium transition-colors ${
             assessMode
-              ? 'text-white border-blue-700'
-              : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50 hover:shadow-lg'
+              ? 'bg-blue-700 text-white border-blue-700 hover:bg-blue-800'
+              : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
           }`}
-          style={assessMode ? { background: 'linear-gradient(135deg,#1976A5,#145C82)', borderColor: '#145C82' } : {}}
         >
           <Crosshair size={14} /> {assessMode ? 'Assessing location' : 'Assess Location'}
         </button>

@@ -53,11 +53,11 @@ export default function PermitsPage() {
       label: 'Permit No. / Building',
       render: r => (
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center shrink-0">
-            <FileText size={15} className="text-indigo-600" />
+          <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center shrink-0">
+            <FileText size={14} className="text-blue-700" />
           </div>
           <div>
-            <Link to={`/permits/${r.permit_id}`} className="text-sm font-semibold text-blue-600 hover:text-blue-700 hover:underline">
+            <Link to={`/permits/${r.permit_id}`} className="text-sm font-medium text-blue-700 hover:underline">
               {r.permit_number}
             </Link>
             <div className="text-xs text-gray-500 mt-0.5">{r.building_name}</div>
@@ -72,7 +72,7 @@ export default function PermitsPage() {
     {
       key: 'actions', label: '',
       render: r => (
-        <Link to={`/permits/${r.permit_id}`} className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors" title="View">
+        <Link to={`/permits/${r.permit_id}`} className="p-1.5 rounded-md text-gray-400 hover:text-blue-700 hover:bg-blue-50 transition-colors" title="View">
           <Eye size={14} />
         </Link>
       ),
@@ -81,7 +81,6 @@ export default function PermitsPage() {
 
   return (
     <div className="space-y-5">
-      {/* Gradient stat cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard loading={statsLoading} title="Compliant"        value={compliant}  subtitle="Up to date"        icon={FileCheck}      color="emerald" />
         <StatCard loading={statsLoading} title="For Review"       value={forReview}  subtitle="Needs attention"   icon={ClipboardCheck} color="amber"   />
@@ -89,19 +88,30 @@ export default function PermitsPage() {
         <StatCard loading={statsLoading} title="No Permit Record" value={noRecord}   subtitle="Not on file"       icon={AlertCircle}    color="blue"    />
       </div>
 
-      {/* Records table */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        {/* Section header */}
-        <div className="flex items-center gap-3 px-5 py-3.5 border-b border-gray-100" style={{ background: 'linear-gradient(to right,#F8FAFC,#ffffff)' }}>
-          <FileText size={15} className="text-indigo-600" />
-          <h2 className="text-sm font-bold text-[#263746]">Permit Records</h2>
-          {total !== null && (
-            <span className="ml-auto text-xs font-semibold text-gray-400">{total} record{total !== 1 ? 's' : ''}</span>
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center">
+              <FileText size={15} className="text-gray-600" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-gray-800">Permit Records</h2>
+              {total !== null && (
+                <p className="text-xs text-gray-400 mt-0.5">{total} record{total !== 1 ? 's' : ''} on file</p>
+              )}
+            </div>
+          </div>
+          {canEdit && (
+            <Link
+              to="/permits/new"
+              className="flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-lg text-white bg-blue-700 hover:bg-blue-800 transition-colors"
+            >
+              <Plus size={15} /> Add Permit
+            </Link>
           )}
         </div>
 
-        {/* Filters */}
-        <div className="px-5 py-3.5 border-b border-gray-50 flex flex-wrap gap-3">
+        <div className="px-5 py-3 border-b border-gray-100 flex flex-wrap gap-3 bg-gray-50">
           <div className="relative flex-1 min-w-48">
             <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
@@ -110,14 +120,14 @@ export default function PermitsPage() {
               value={search}
               onChange={e => setSearch(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && setParam('search', search)}
-              className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-400"
+              className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white"
             />
           </div>
           <div className="relative">
             <select
               value={status}
               onChange={e => setParam('permit_status', e.target.value)}
-              className="pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-400 bg-white appearance-none"
+              className="pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white appearance-none"
             >
               <option value="">All statuses</option>
               {lookups?.permit_statuses?.map(s => (
@@ -126,15 +136,6 @@ export default function PermitsPage() {
             </select>
             <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
           </div>
-          {canEdit && (
-            <Link
-              to="/permits/new"
-              className="flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold rounded-xl text-white transition-all hover:opacity-90 active:scale-[0.97]"
-              style={{ background: 'linear-gradient(135deg,#123B5D,#1976A5)', boxShadow: '0 3px 10px rgba(18,59,93,0.4)' }}
-            >
-              <Plus size={15} /> Add Permit
-            </Link>
-          )}
         </div>
 
         <div className="p-5">

@@ -13,10 +13,10 @@ import BaseMap from '../../components/map/BaseMap'
 import BuildingMarker from '../../components/map/BuildingMarker'
 
 const COMPLIANCE_ITEMS = [
-  { key: 'compliant',  label: 'Compliant',  color: '#2C9C85', bg: '#D0F5EF' },
-  { key: 'forReview',  label: 'For Review',  color: '#D97706', bg: '#FEF9C3' },
+  { key: 'compliant',  label: 'Compliant',  color: '#059669', bg: '#D1FAE5' },
+  { key: 'forReview',  label: 'For Review',  color: '#D97706', bg: '#FEF3C7' },
   { key: 'incomplete', label: 'Incomplete',  color: '#DC2626', bg: '#FEE2E2' },
-  { key: 'noRecord',   label: 'No Record',   color: '#94A3B8', bg: '#F1F5F9' },
+  { key: 'noRecord',   label: 'No Record',   color: '#9CA3AF', bg: '#F3F4F6' },
 ]
 
 function ComplianceBar({ label, count, total, color, bg }) {
@@ -100,12 +100,12 @@ export default function OverviewPage() {
           title="Public Building Locations"
           className="lg:col-span-2"
           actions={
-            <Link to="/map" className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 font-semibold">
+            <Link to="/map" className="flex items-center gap-1 text-xs text-blue-700 hover:text-blue-800 font-medium">
               View full map <ArrowRight size={12} />
             </Link>
           }
         >
-          <div style={{ height: 300, borderRadius: 12, overflow: 'hidden' }}>
+          <div style={{ height: 300, borderRadius: 8, overflow: 'hidden' }}>
             {geojsonLoading ? (
               <SkeletonGroup label="Loading map…" className="h-full">
                 <Skeleton className="h-full w-full rounded-xl" />
@@ -123,7 +123,7 @@ export default function OverviewPage() {
         <Card
           title="Permit Compliance"
           actions={
-            <span className="text-xs font-semibold text-gray-400">{totalPermits} total</span>
+            <span className="text-xs text-gray-400">{totalPermits} total</span>
           }
         >
           {permitsLoading ? <BarsSkeleton rows={4} /> : (
@@ -141,7 +141,7 @@ export default function OverviewPage() {
             </div>
           )}
           <div className="mt-5 pt-4 border-t border-gray-100">
-            <Link to="/permits" className="flex items-center gap-1.5 text-xs text-blue-600 hover:text-blue-700 font-semibold">
+            <Link to="/permits" className="flex items-center gap-1.5 text-xs text-blue-700 hover:text-blue-800 font-medium">
               <TrendingUp size={12} /> View all permits <ArrowRight size={12} />
             </Link>
           </div>
@@ -152,7 +152,7 @@ export default function OverviewPage() {
       <Card
         title="Recently Updated Buildings"
         actions={
-          <Link to="/buildings" className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 font-semibold">
+          <Link to="/buildings" className="flex items-center gap-1 text-xs text-blue-700 hover:text-blue-800 font-medium">
             View all <ArrowRight size={12} />
           </Link>
         }

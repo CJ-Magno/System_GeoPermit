@@ -7,9 +7,9 @@ export function Table({ columns, data, loading, emptyMessage = 'No records found
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-gray-100">
+          <tr className="border-b border-gray-200">
             {columns.map(col => (
-              <th key={col.key} className="px-4 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wide">{col.label}</th>
+              <th key={col.key} className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">{col.label}</th>
             ))}
           </tr>
         </thead>
@@ -32,10 +32,9 @@ export function Table({ columns, data, loading, emptyMessage = 'No records found
 // Kept as `Skeleton` so existing `import { Skeleton } from '…/Table'` keeps working
 export { TableSkeleton as Skeleton } from './Skeleton'
 
-export function EmptyState({ message, icon }) {
+export function EmptyState({ message }) {
   return (
-    <div className="flex flex-col items-center justify-center py-16 text-gray-400">
-      <div className="text-4xl mb-2">🗂️</div>
+    <div className="flex flex-col items-center justify-center py-12 text-gray-400">
       <p className="text-sm">{message}</p>
     </div>
   )

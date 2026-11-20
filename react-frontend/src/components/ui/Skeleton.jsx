@@ -68,7 +68,7 @@ export function TableSkeleton({ rows = 5, cols = 4 }) {
 /** Matches <StatCard>. */
 export function StatCardSkeleton() {
   return (
-    <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex items-start gap-4" aria-hidden="true">
+    <div className="bg-white rounded-lg border border-gray-200 p-5 flex items-start gap-4" aria-hidden="true">
       <Skeleton className="w-11 h-11 rounded-lg shrink-0" />
       <div className="flex-1 min-w-0 space-y-2 pt-0.5">
         <Skeleton className="h-6 w-14" />
@@ -82,7 +82,7 @@ export function StatCardSkeleton() {
 /** Card shell with an optional title bar, matching <Card>. */
 export function CardSkeleton({ title = true, className = '', children }) {
   return (
-    <div className={`bg-white rounded-xl border border-gray-200 shadow-sm ${className}`}>
+    <div className={`bg-white rounded-lg border border-gray-200 ${className}`}>
       {title && (
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
           <Skeleton className="h-3.5 w-40" />
@@ -131,13 +131,13 @@ export function ListSkeleton({ rows = 3, badge = true }) {
 export function DetailSkeleton({ tabs = 4, fields = 12, action = true }) {
   return (
     <SkeletonGroup label="Loading details…" className="space-y-4">
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+      <div className="bg-white rounded-lg border border-gray-200 p-5">
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-2 flex-1">
             <Skeleton className="h-2.5 w-20" />
             <Skeleton className="h-5 w-64 max-w-full" />
             <div className="flex flex-wrap items-center gap-2 pt-0.5">
-              <Skeleton className="h-5 w-20 rounded-full" />
+              <Skeleton className="h-5 w-20 rounded" />
               <Skeleton className="h-3 w-24" />
               <Skeleton className="h-3 w-20" />
             </div>
@@ -146,13 +146,13 @@ export function DetailSkeleton({ tabs = 4, fields = 12, action = true }) {
         </div>
       </div>
 
-      <div className="flex gap-1 bg-white rounded-xl border border-gray-200 p-1.5 overflow-hidden">
+      <div className="flex gap-1 bg-gray-50 rounded-lg border border-gray-200 p-1 overflow-hidden">
         {Array.from({ length: tabs }).map((_, i) => (
-          <Skeleton key={i} className={`h-8 rounded-lg shrink-0 ${i === 0 ? 'w-24' : 'w-28'}`} />
+          <Skeleton key={i} className={`h-7 rounded-md shrink-0 ${i === 0 ? 'w-24' : 'w-28'}`} />
         ))}
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+      <div className="bg-white rounded-lg border border-gray-200 p-5">
         <FieldsSkeleton count={fields} />
       </div>
     </SkeletonGroup>

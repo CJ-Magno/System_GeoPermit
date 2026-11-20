@@ -75,16 +75,38 @@ class LookupSeeder extends Seeder
             PermitStatus::firstOrCreate(['status_name' => $status]);
         }
 
-        // Document types
+        // Documentary requirements for Building Permit (Bongabong MEO Citizens Charter)
+        // is_required = true  → mandatory for all applications
+        // is_required = false → conditional (specific building types, height, or ownership)
         $documentTypes = [
-            ['document_name' => 'Building Permit',         'is_required' => true],
-            ['document_name' => 'Occupancy Permit',        'is_required' => true],
-            ['document_name' => 'Fire Safety Certificate', 'is_required' => true],
-            ['document_name' => 'Sanitary Permit',         'is_required' => true],
-            ['document_name' => 'Electrical Permit',       'is_required' => false],
-            ['document_name' => 'Plumbing Permit',         'is_required' => false],
-            ['document_name' => 'Structural Analysis',     'is_required' => false],
-            ['document_name' => 'Environmental Clearance', 'is_required' => false],
+            // Core application requirements (required for all)
+            ['document_name' => 'Unified Application Form',                       'is_required' => true],
+            ['document_name' => 'Lot Plan with Geodetic Engineer Certification',  'is_required' => true],
+            ['document_name' => 'Site Development Plan',                          'is_required' => true],
+            ['document_name' => 'Architectural Plans',                            'is_required' => true],
+            ['document_name' => 'Structural Plans',                               'is_required' => true],
+            ['document_name' => 'Electrical Plans',                               'is_required' => true],
+            ['document_name' => 'Sanitary / Plumbing Plans',                      'is_required' => true],
+            ['document_name' => 'Mechanical Plans',                               'is_required' => false],
+            ['document_name' => 'Bill of Materials and Cost Estimate',            'is_required' => true],
+            ['document_name' => 'Specifications',                                 'is_required' => true],
+            // Ownership / property documents
+            ['document_name' => 'Transfer Certificate of Title (TCT)',            'is_required' => true],
+            ['document_name' => 'Latest Tax Declaration',                         'is_required' => true],
+            ['document_name' => 'Real Property Tax Receipt',                      'is_required' => true],
+            ['document_name' => 'Deed of Sale / Lease / Authorization',           'is_required' => false],
+            // Structural
+            ['document_name' => 'Structural Design Computations / Analysis',      'is_required' => false],
+            // Barangay
+            ['document_name' => 'Barangay Permit to Construct',                   'is_required' => true],
+            // Agency clearances
+            ['document_name' => 'BFP Clearance (Fire Safety)',                    'is_required' => true],
+            ['document_name' => 'DENR Clearance',                                 'is_required' => false],
+            ['document_name' => 'DOH Clearance',                                  'is_required' => false],
+            ['document_name' => 'Air Transportation Office Clearance',            'is_required' => false],
+            ['document_name' => 'Philippine Tourism Authority Clearance',         'is_required' => false],
+            ['document_name' => 'DepEd Clearance',                                'is_required' => false],
+            ['document_name' => 'Energy Regulatory Commission Clearance',         'is_required' => false],
         ];
 
         foreach ($documentTypes as $doc) {
