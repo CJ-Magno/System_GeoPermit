@@ -154,6 +154,17 @@ export default function PermitDetailPage() {
   const [resolvingId, setResolvingId] = useState(null)
   const [savingDocTypeId, setSavingDocTypeId] = useState(null)
 
+  const bulkOnFileMutation = useMutation({
+    mutationFn: () => permitService.markAllDocumentsOnFile(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['permit', id] })
+      queryClient.invalidateQueries({ queryKey: ['permits'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] })
+      toast({ message: 'All required documents marked as On File. Permit status updated.' })
+    },
+    onError: () => toast({ message: 'Failed to bulk-update documents.', type: 'error' }),
+  })
+
   const docStatusMutation = useMutation({
     mutationFn: ({ document_type_id, verification_status }) =>
       permitService.updateDocumentStatus(id, { document_type_id, verification_status }),
@@ -258,18 +269,39 @@ export default function PermitDetailPage() {
         // Only count 'On File' (verified) documents as fully complied
         const complied = requiredTypes.filter(t => submittedMap[t.document_type_id]?.is_present)
         const pendingVerif = requiredTypes.filter(t => submittedMap[t.document_type_id]?.is_pending)
+        const allOnFile = requiredTypes.length > 0 && complied.length >= requiredTypes.length
         return (
           <Card title="Required Documents Checklist">
             <div className="flex items-center justify-between mb-4">
               <p className="text-xs text-gray-500">
                 Based on Bongabong MEO Citizens Charter — Building Permit requirements.
               </p>
-              {requiredTypes.length > 0 && (
-                <div className="flex items-center gap-3 text-xs font-semibold">
-                  <span><span className="text-green-700">{complied.length}</span>/{requiredTypes.length} on file</span>
-                  {pendingVerif.length > 0 && <span className="text-amber-600">{pendingVerif.length} pending</span>}
-                </div>
-              )}
+              <div className="flex items-center gap-3">
+                {requiredTypes.length > 0 && (
+                  <div className="flex items-center gap-3 text-xs font-semibold">
+                    <span><span className="text-green-700">{complied.length}</span>/{requiredTypes.length} on file</span>
+                    {pendingVerif.length > 0 && <span className="text-amber-600">{pendingVerif.length} pending</span>}
+                  </div>
+                )}
+                {canEdit && !allOnFile && (
+                  <button
+                    onClick={() => {
+                      if (window.confirm('Mark ALL required documents as On File? This will also update the permit status.')) {
+                        bulkOnFileMutation.mutate()
+                      }
+                    }}
+                    disabled={bulkOnFileMutation.isPending}
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-green-700 text-white hover:bg-green-800 disabled:opacity-50 transition-colors"
+                  >
+                    {bulkOnFileMutation.isPending ? 'Saving…' : '✓ Mark All as On File'}
+                  </button>
+                )}
+                {allOnFile && (
+                  <span className="flex items-center gap-1 text-xs font-semibold text-green-700">
+                    <CheckCircle2 size={13} /> All requirements passed
+                  </span>
+                )}
+              </div>
             </div>
             {requiredTypes.length > 0 ? (
               <div className="space-y-2">

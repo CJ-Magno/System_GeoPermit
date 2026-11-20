@@ -185,6 +185,34 @@ class PermitController extends Controller
         return $this->success($doc, 'Document status updated.');
     }
 
+    public function bulkMarkOnFile(Request $request, int $permitId): JsonResponse
+    {
+        $permit = Permit::find($permitId);
+        if (! $permit) {
+            return $this->notFound('Permit not found.');
+        }
+
+        $requiredTypes = DocumentType::where('is_required', true)->get();
+        $now    = now();
+        $userId = $request->user()->user_id;
+
+        foreach ($requiredTypes as $type) {
+            PermitDocument::updateOrCreate(
+                ['permit_id' => $permitId, 'document_type_id' => $type->document_type_id],
+                [
+                    'verification_status' => 'On File',
+                    'date_submitted'      => $now,
+                    'uploaded_by'         => $userId,
+                    'uploaded_at'         => $now,
+                ]
+            );
+        }
+
+        $this->syncPermitStatus($permit);
+
+        return $this->success(null, 'All required documents marked as On File.');
+    }
+
     private function syncPermitStatus(Permit $permit): void
     {
         // Never override terminal statuses set by MEO staff
