@@ -57,6 +57,10 @@ class BuildingController extends Controller
 
     public function store(StoreBuildingRequest $request): JsonResponse
     {
+        if (! in_array($request->user()->role_name, ['System Administrator', 'MEO Personnel'])) {
+            return $this->forbidden('Your role does not have permission to register new buildings.');
+        }
+
         $data = $request->validated();
         $documentIds = $data['documents'] ?? [];
         unset($data['documents']);
