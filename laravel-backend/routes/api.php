@@ -73,6 +73,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::put('permits/{permit}',  [PermitController::class, 'update'])->name('permits.update');
         Route::delete('permits/{permit}',[PermitController::class, 'destroy'])->name('permits.destroy');
 
+        Route::put('permits/{permit}/documents', [PermitController::class, 'upsertDocument'])->name('permits.documents.upsert');
         Route::put('findings/{finding}', [PermitController::class, 'resolveFind'])->name('findings.resolve');
 
         // -------------------------------------------------------------------------

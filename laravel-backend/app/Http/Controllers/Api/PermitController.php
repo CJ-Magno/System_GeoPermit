@@ -7,6 +7,7 @@ use App\Http\Requests\StorePermitRequest;
 use App\Http\Requests\UpdatePermitRequest;
 use App\Http\Resources\PermitResource;
 use App\Models\Permit;
+use App\Models\PermitDocument;
 use App\Models\PermitStatus;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -146,6 +147,31 @@ class PermitController extends Controller
         $permit->delete();
 
         return $this->success(null, 'Permit deleted successfully.');
+    }
+
+    public function upsertDocument(Request $request, int $permitId): JsonResponse
+    {
+        $permit = Permit::find($permitId);
+        if (! $permit) {
+            return $this->notFound('Permit not found.');
+        }
+
+        $data = $request->validate([
+            'document_type_id'    => 'required|exists:document_types,document_type_id',
+            'verification_status' => 'required|string|in:On File,For Verification,Rejected',
+        ]);
+
+        $doc = PermitDocument::updateOrCreate(
+            ['permit_id' => $permitId, 'document_type_id' => $data['document_type_id']],
+            [
+                'verification_status' => $data['verification_status'],
+                'date_submitted'      => now(),
+                'uploaded_by'         => $request->user()->user_id,
+                'uploaded_at'         => now(),
+            ]
+        );
+
+        return $this->success($doc, 'Document status updated.');
     }
 
     public function resolveFind(Request $request, int $findingId): JsonResponse
