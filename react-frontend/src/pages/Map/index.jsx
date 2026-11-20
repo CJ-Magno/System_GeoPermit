@@ -274,9 +274,15 @@ function Toggle({ checked, onChange, swatch, label, hint }) {
   )
 }
 
+const BASE_MAPS = [
+  { key: 'street',    label: 'Street',    color: '#E5E7EB', icon: '🗺️' },
+  { key: 'satellite', label: 'Satellite', color: '#1E293B', icon: '🛰️' },
+]
+
 function FilterPanel({
   barangayId, setBarangayId, riskLevel, setRiskLevel, hazard, setHazard,
   showFlood, setShowFlood, showLandslide, setShowLandslide, showBoundaries, setShowBoundaries,
+  satellite, setSatellite,
   barangays, riskCounts, shownCount, totalCount, emptyLayers, onReset, loading,
 }) {
   const [open, setOpen] = useState(true)
@@ -365,6 +371,31 @@ function FilterPanel({
                     <span className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm" style={{ backgroundColor: c.hex }} />
                     <span className="flex-1 truncate">{level === 'Moderate-to-High' ? 'Mod–High' : level}</span>
                     <span className="tabular-nums font-bold opacity-60 text-[10px]">{riskCounts[level] || 0}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* Base Map */}
+          <div>
+            <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1.5">Base Map</div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {BASE_MAPS.map(bm => {
+                const active = (bm.key === 'satellite') === satellite
+                return (
+                  <button
+                    key={bm.key}
+                    onClick={() => setSatellite(bm.key === 'satellite')}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-medium transition-all ${
+                      active
+                        ? 'bg-blue-50 border-blue-500 text-blue-700'
+                        : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-white'
+                    }`}
+                    aria-pressed={active}
+                  >
+                    <span className="text-sm">{bm.icon}</span>
+                    {bm.label}
                   </button>
                 )
               })}
@@ -491,6 +522,7 @@ export default function MapPage() {
         showFlood={showFlood} setShowFlood={setShowFlood}
         showLandslide={showLandslide} setShowLandslide={setShowLandslide}
         showBoundaries={showBoundaries} setShowBoundaries={setShowBoundaries}
+        satellite={satellite} setSatellite={setSatellite}
         barangays={lookups?.barangays}
         riskCounts={riskCounts}
         loading={isLoading}
@@ -512,15 +544,6 @@ export default function MapPage() {
           No buildings match these filters
         </div>
       )}
-
-      {/* Satellite / street toggle */}
-      <button
-        onClick={() => setSatellite(s => !s)}
-        className="absolute bottom-6 right-4 z-[1000] flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-medium bg-white border-gray-200 text-gray-700 hover:bg-gray-50 shadow transition-colors"
-      >
-        <Layers size={13} />
-        {satellite ? 'Street' : 'Satellite'}
-      </button>
 
       {/* Assess-location mode toggle (authorized MEO personnel) */}
       {canEdit && (
