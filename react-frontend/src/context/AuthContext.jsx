@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import { authService } from '../services/auth'
+import queryClient from '../api/queryClient'
 
 const AuthContext = createContext(null)
 
@@ -29,6 +30,7 @@ export function AuthProvider({ children }) {
     try { await authService.logout() } catch { /* ignore */ }
     localStorage.removeItem('geopermit_token')
     localStorage.removeItem('geopermit_user')
+    queryClient.clear()
     setUser(null)
   }
 
