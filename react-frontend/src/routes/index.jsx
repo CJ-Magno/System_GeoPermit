@@ -62,7 +62,7 @@ export default function AppRoutes() {
           <RoleGuard roles={['System Administrator']}><UsersPage /></RoleGuard>
         } />
         <Route path="/system-log" element={
-          <RoleGuard roles={['System Administrator', 'MEO Management', 'MEO Personnel']}><SystemLogPage /></RoleGuard>
+          <RoleGuard roles={['System Administrator']}><SystemLogPage /></RoleGuard>
         } />
         <Route path="/profile" element={<ProfilePage />} />
       </Route>

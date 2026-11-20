@@ -89,7 +89,7 @@ function SectionLabel({ children }) {
 }
 
 function Sidebar({ onClose, onLogout }) {
-  const { user, isAdmin, isManagement, isPersonnel } = useAuth()
+  const { user, isAdmin } = useAuth()
 
   return (
     <aside className="flex flex-col w-56 h-full" style={{ backgroundColor: SIDEBAR_BG }}>
@@ -122,12 +122,6 @@ function Sidebar({ onClose, onLogout }) {
           <>
             <SectionLabel>Administration</SectionLabel>
             <NavItem to="/users" label="User Management" icon={Users} onClick={onClose} />
-            <NavItem to="/system-log" label="System Log" icon={Activity} onClick={onClose} />
-          </>
-        )}
-        {(isManagement || isPersonnel) && (
-          <>
-            <SectionLabel>Monitoring</SectionLabel>
             <NavItem to="/system-log" label="System Log" icon={Activity} onClick={onClose} />
           </>
         )}
