@@ -250,6 +250,48 @@ class PermitController extends Controller
         }
     }
 
+    public function storeFind(Request $request, int $permitId): JsonResponse
+    {
+        $permit = Permit::find($permitId);
+        if (! $permit) {
+            return $this->notFound('Permit not found.');
+        }
+
+        $data = $request->validate([
+            'description'   => 'required|string|max:1000',
+            'severity'      => 'required|string|in:Critical,Major,Minor',
+            'deadline_date' => 'nullable|date',
+            'warning_level' => 'nullable|string|in:First Warning,Second Warning,Final Warning',
+        ]);
+
+        $finding = \App\Models\PermitFinding::create(array_merge($data, [
+            'permit_id'   => $permitId,
+            'status'      => 'Open',
+            'reported_by' => $request->user()->user_id,
+            'reported_at' => now(),
+        ]));
+
+        return $this->created($finding, 'Finding recorded.');
+    }
+
+    public function updateFind(Request $request, int $findingId): JsonResponse
+    {
+        $finding = \App\Models\PermitFinding::find($findingId);
+        if (! $finding) {
+            return $this->notFound('Finding not found.');
+        }
+
+        $data = $request->validate([
+            'description'   => 'sometimes|string|max:1000',
+            'severity'      => 'sometimes|string|in:Critical,Major,Minor',
+            'deadline_date' => 'nullable|date',
+            'warning_level' => 'nullable|string|in:First Warning,Second Warning,Final Warning',
+        ]);
+
+        $finding->update($data);
+        return $this->success($finding, 'Finding updated.');
+    }
+
     public function resolveFind(Request $request, int $findingId): JsonResponse
     {
         $finding = \App\Models\PermitFinding::find($findingId);
