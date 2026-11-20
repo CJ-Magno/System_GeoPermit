@@ -22,8 +22,10 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->name('forgot-password');
 
         Route::middleware('auth:sanctum')->group(function () {
-            Route::get('me',      [AuthController::class, 'me'])->name('me');
-            Route::post('logout', [AuthController::class, 'logout'])->name('logout');
+            Route::get('me',                    [AuthController::class, 'me'])->name('me');
+            Route::post('logout',               [AuthController::class, 'logout'])->name('logout');
+            Route::put('profile',               [AuthController::class, 'updateProfile'])->name('profile.update');
+            Route::post('change-password',      [AuthController::class, 'changePassword'])->name('change-password');
         });
     });
 
