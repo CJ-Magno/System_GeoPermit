@@ -12,7 +12,6 @@ use App\Models\BuildingLandscapeFeature;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 
 class BuildingController extends Controller
 {
@@ -192,100 +191,29 @@ class BuildingController extends Controller
         return $this->success(null, 'Landscape feature removed.');
     }
 
-    public function autoDetectLandscape(int $buildingId): JsonResponse
+    public function importLandscape(Request $request, int $buildingId): JsonResponse
     {
-        $building = Building::with('landscapeFeatures')->find($buildingId);
+        $building = Building::find($buildingId);
         if (! $building) {
             return $this->notFound('Building not found.');
         }
 
-        if (! $building->latitude || ! $building->longitude) {
-            return $this->error('Building has no coordinates. Set them on the Location tab first.', 422);
-        }
+        $data = $request->validate([
+            'features'                   => 'required|array',
+            'features.*.feature_name'    => 'required|string|max:255',
+            'features.*.feature_type'    => 'required|string|max:100',
+            'features.*.distance_m'      => 'nullable|numeric|min:0',
+            'features.*.assessment_notes'=> 'nullable|string|max:1000',
+        ]);
 
-        // Clear existing auto-detected features before re-running
         $building->landscapeFeatures()->delete();
 
-        $lat    = (float) $building->latitude;
-        $lng    = (float) $building->longitude;
-        $radius = 500;
-
-        $overpassQuery = "[out:json][timeout:20];("
-            . "way(around:{$radius},{$lat},{$lng})[natural];"
-            . "way(around:{$radius},{$lat},{$lng})[landuse];"
-            . "way(around:{$radius},{$lat},{$lng})[waterway];"
-            . "node(around:200,{$lat},{$lng})[natural~'^(water|wood|wetland|beach|coastline|mangrove|scrub|grassland)$'];"
-            . ");out center tags;";
-
-        try {
-            $resp     = Http::timeout(20)->get('https://overpass-api.de/api/interpreter', ['data' => $overpassQuery]);
-            $elements = $resp->successful() ? ($resp->json('elements') ?? []) : [];
-        } catch (\Exception) {
-            $elements = [];
-        }
-
-        $typeMap = [
-            'water'      => ['Water Body',      'Natural Water'],
-            'riverbank'  => ['River Bank',       'Waterway'],
-            'wetland'    => ['Wetland',          'Wetland Area'],
-            'wood'       => ['Woodland',         'Vegetation'],
-            'forest'     => ['Forest',           'Vegetation'],
-            'beach'      => ['Beach',            'Coastal Feature'],
-            'coastline'  => ['Coastline',        'Coastal Feature'],
-            'mangrove'   => ['Mangrove',         'Coastal Vegetation'],
-            'scrub'      => ['Scrubland',        'Vegetation'],
-            'grassland'  => ['Grassland',        'Vegetation'],
-            'cliff'      => ['Cliff',            'Terrain'],
-            'bay'        => ['Bay',              'Coastal Feature'],
-            'farmland'   => ['Farmland',         'Agricultural Land'],
-            'orchard'    => ['Orchard',          'Agricultural Land'],
-            'aquaculture'=> ['Aquaculture Area', 'Water Body'],
-            'meadow'     => ['Meadow',           'Vegetation'],
-            'reservoir'  => ['Reservoir',        'Water Body'],
-            'river'      => ['River',            'Waterway'],
-            'stream'     => ['Stream',           'Waterway'],
-            'canal'      => ['Canal',            'Waterway'],
-            'drain'      => ['Drainage Canal',   'Waterway'],
-        ];
-
-        $seen    = [];
         $created = [];
-
-        foreach ($elements as $el) {
-            $tags = $el['tags'] ?? [];
-            $key  = $tags['natural'] ?? $tags['landuse'] ?? $tags['waterway'] ?? null;
-            if (! $key || ! isset($typeMap[$key]) || isset($seen[$key])) {
-                continue;
-            }
-            $seen[$key] = true;
-            [$featureName, $featureType] = $typeMap[$key];
-            if ($osName = ($tags['name'] ?? null)) {
-                $featureName = "{$osName} ({$featureName})";
-            }
-            $distance = null;
-            if ($center = ($el['center'] ?? null)) {
-                $distance = (int) round($this->haversineDistance($lat, $lng, $center['lat'], $center['lon']));
-            }
-            $created[] = BuildingLandscapeFeature::create([
-                'building_id'      => $buildingId,
-                'feature_name'     => $featureName,
-                'feature_type'     => $featureType,
-                'distance_m'       => $distance,
-                'assessment_notes' => 'Auto-detected from OpenStreetMap.',
-            ]);
+        foreach ($data['features'] as $f) {
+            $created[] = BuildingLandscapeFeature::create(array_merge($f, ['building_id' => $buildingId]));
         }
 
-        return $this->success($created, count($created) . ' landscape feature(s) detected.');
-    }
-
-    private function haversineDistance(float $lat1, float $lng1, float $lat2, float $lng2): float
-    {
-        $R    = 6371000;
-        $dLat = deg2rad($lat2 - $lat1);
-        $dLng = deg2rad($lng2 - $lng1);
-        $a    = sin($dLat / 2) ** 2
-              + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLng / 2) ** 2;
-        return $R * 2 * atan2(sqrt($a), sqrt(1 - $a));
+        return $this->success($created, count($created) . ' feature(s) saved.');
     }
 
     public function geojson(): JsonResponse

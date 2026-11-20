@@ -86,17 +86,53 @@ export default function BuildingDetailPage() {
     setStatusModal(true)
   }
 
+  const TYPE_MAP = {
+    water: ['Water Body', 'Natural Water'], riverbank: ['River Bank', 'Waterway'],
+    wetland: ['Wetland', 'Wetland Area'], wood: ['Woodland', 'Vegetation'],
+    forest: ['Forest', 'Vegetation'], beach: ['Beach', 'Coastal Feature'],
+    coastline: ['Coastline', 'Coastal Feature'], mangrove: ['Mangrove', 'Coastal Vegetation'],
+    scrub: ['Scrubland', 'Vegetation'], grassland: ['Grassland', 'Vegetation'],
+    cliff: ['Cliff', 'Terrain'], bay: ['Bay', 'Coastal Feature'],
+    farmland: ['Farmland', 'Agricultural Land'], orchard: ['Orchard', 'Agricultural Land'],
+    aquaculture: ['Aquaculture Area', 'Water Body'], meadow: ['Meadow', 'Vegetation'],
+    reservoir: ['Reservoir', 'Water Body'], river: ['River', 'Waterway'],
+    stream: ['Stream', 'Waterway'], canal: ['Canal', 'Waterway'],
+    drain: ['Drainage Canal', 'Waterway'],
+  }
+
+  function haversine(lat1, lng1, lat2, lng2) {
+    const R = 6371000, dLat = (lat2 - lat1) * Math.PI / 180, dLng = (lng2 - lng1) * Math.PI / 180
+    const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLng/2)**2
+    return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)))
+  }
+
   const autoDetectMutation = useMutation({
-    mutationFn: () => buildingService.autoDetectLandscape(id),
+    mutationFn: async () => {
+      if (!building?.latitude || !building?.longitude) throw new Error('No coordinates')
+      const lat = building.latitude, lng = building.longitude, r = 500
+      const q = `[out:json][timeout:20];(way(around:${r},${lat},${lng})[natural];way(around:${r},${lat},${lng})[landuse];way(around:${r},${lat},${lng})[waterway];node(around:200,${lat},${lng})[natural~"^(water|wood|wetland|beach|coastline|mangrove|scrub|grassland)$"];);out center tags;`
+      const resp = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(q)}`)
+      if (!resp.ok) throw new Error('Overpass API error')
+      const json = await resp.json()
+      const seen = {}, features = []
+      for (const el of (json.elements || [])) {
+        const tags = el.tags || {}
+        const key = tags.natural || tags.landuse || tags.waterway
+        if (!key || !TYPE_MAP[key] || seen[key]) continue
+        seen[key] = true
+        const [featureName, featureType] = TYPE_MAP[key]
+        const name = tags.name ? `${tags.name} (${featureName})` : featureName
+        const dist = el.center ? haversine(lat, lng, el.center.lat, el.center.lon) : null
+        features.push({ feature_name: name, feature_type: featureType, distance_m: dist, assessment_notes: 'Auto-detected from OpenStreetMap.' })
+      }
+      return buildingService.importLandscapeFeatures(id, features)
+    },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['building', id] })
       const count = Array.isArray(data) ? data.length : 0
       toast({ message: count ? `${count} landscape feature(s) detected.` : 'No features found nearby.' })
     },
-    onError: (err) => {
-      const msg = err?.response?.data?.message || 'Could not auto-detect landscape features.'
-      toast({ message: msg, type: 'error' })
-    },
+    onError: () => toast({ message: 'Could not reach map data service.', type: 'error' }),
   })
 
   // Live permits query — always fresh, independent of building cache

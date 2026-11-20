@@ -64,8 +64,8 @@ export const buildingService = {
     const res = await client.put(`/buildings/${id}`, data)
     return res.data
   },
-  async autoDetectLandscape(buildingId) {
-    const res = await client.post(`/buildings/${buildingId}/landscape/auto-detect`)
+  async importLandscapeFeatures(buildingId, features) {
+    const res = await client.post(`/buildings/${buildingId}/landscape/import`, { features })
     return res.data
   },
   async addLandscapeFeature(buildingId, data) {
