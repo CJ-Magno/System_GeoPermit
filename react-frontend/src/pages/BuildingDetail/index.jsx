@@ -90,6 +90,19 @@ export default function BuildingDetailPage() {
   const [landscapeModal, setLandscapeModal] = useState(false)
   const [landscapeForm, setLandscapeForm] = useState(EMPTY_LANDSCAPE)
 
+  const autoDetectMutation = useMutation({
+    mutationFn: () => buildingService.autoDetectLandscape(id),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['building', id] })
+      const count = Array.isArray(data) ? data.length : 0
+      toast({ message: count ? `${count} landscape feature(s) detected.` : 'No features found nearby.' })
+    },
+    onError: (err) => {
+      const msg = err?.response?.data?.message || 'Could not auto-detect landscape features.'
+      toast({ message: msg, type: 'error' })
+    },
+  })
+
   const addLandscapeMutation = useMutation({
     mutationFn: (data) => buildingService.addLandscapeFeature(id, data),
     onSuccess: () => {
@@ -161,7 +174,12 @@ export default function BuildingDetailPage() {
         </div>
       </Card>
 
-      <TabBar tabs={TABS} active={tab} onSelect={setTab} />
+      <TabBar tabs={TABS} active={tab} onSelect={(key) => {
+        setTab(key)
+        if (key === 'landscape' && building && !(building.landscape_features?.length) && building.latitude && !autoDetectMutation.isPending) {
+          autoDetectMutation.mutate()
+        }
+      }} />
 
       {tab === 'details' && (
         <Card title="Building Information">
@@ -287,15 +305,30 @@ export default function BuildingDetailPage() {
           <div className="flex items-center justify-between mb-4">
             <p className="text-xs text-gray-500">{building.landscape_features?.length ?? 0} feature{(building.landscape_features?.length ?? 0) !== 1 ? 's' : ''} recorded</p>
             {canEdit && (
-              <button
-                onClick={() => setLandscapeModal(true)}
-                className="flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline"
-              >
-                <Plus size={12} /> Add Feature
-              </button>
+              <div className="flex items-center gap-3">
+                {!autoDetectMutation.isPending && (
+                  <button
+                    onClick={() => autoDetectMutation.mutate()}
+                    className="flex items-center gap-1 text-xs font-medium text-green-700 hover:underline"
+                  >
+                    ↻ Re-detect
+                  </button>
+                )}
+                <button
+                  onClick={() => setLandscapeModal(true)}
+                  className="flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline"
+                >
+                  <Plus size={12} /> Add Feature
+                </button>
+              </div>
             )}
           </div>
-          {building.landscape_features?.length ? (
+          {autoDetectMutation.isPending ? (
+            <div className="space-y-2">
+              {[1,2,3].map(i => <div key={i} className="h-14 rounded-lg bg-gray-100 animate-pulse" />)}
+              <p className="text-xs text-center text-gray-400 mt-2">Auto-detecting landscape features from map data…</p>
+            </div>
+          ) : building.landscape_features?.length ? (
             <div className="space-y-3">
               {building.landscape_features.map(l => (
                 <div key={l.assessment_id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
@@ -325,13 +358,15 @@ export default function BuildingDetailPage() {
           ) : (
             <div className="text-center py-8">
               <TreePine size={32} className="text-gray-300 mx-auto mb-2" />
-              <p className="text-sm text-gray-400">No landscape features recorded for this building.</p>
-              {canEdit && (
+              <p className="text-sm text-gray-400">
+                {building.latitude ? 'No features found nearby.' : 'No coordinates set — add them on the Location tab to enable auto-detection.'}
+              </p>
+              {canEdit && building.latitude && (
                 <button
-                  onClick={() => setLandscapeModal(true)}
-                  className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-lg text-white bg-blue-700 hover:bg-blue-800 transition-colors"
+                  onClick={() => autoDetectMutation.mutate()}
+                  className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-lg text-white bg-green-700 hover:bg-green-800 transition-colors"
                 >
-                  <Plus size={14} /> Add Feature
+                  ↻ Try Again
                 </button>
               )}
             </div>
