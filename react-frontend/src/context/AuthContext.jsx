@@ -36,7 +36,7 @@ export function AuthProvider({ children }) {
   const isAdmin = roleName === 'System Administrator'
   const isPersonnel = roleName === 'MEO Personnel'
   const isManagement = roleName === 'MEO Management'
-  const canEdit = isAdmin || isPersonnel
+  const canEdit = isAdmin || isPersonnel || isManagement
 
   return (
     <AuthContext.Provider value={{ user, loading, login, logout, isAdmin, isPersonnel, isManagement, canEdit }}>

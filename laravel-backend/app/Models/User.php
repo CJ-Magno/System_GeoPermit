@@ -45,6 +45,6 @@ class User extends Authenticatable
 
     public function canEdit(): bool
     {
-        return in_array($this->role_name, ['System Administrator', 'MEO Personnel']);
+        return in_array($this->role_name, ['System Administrator', 'MEO Personnel', 'MEO Management']);
     }
 }

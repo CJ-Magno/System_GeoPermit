@@ -50,17 +50,35 @@ class DashboardController extends Controller
                 'issue_date'    => $p->issue_date?->toDateString(),
             ]);
 
+        $highHazardBuildings = Building::whereHas('hazardAssessments', function ($q) {
+            $q->where('hazard_level', 'High');
+        })->count();
+
+        $recentBuildings = Building::with(['barangay', 'buildingType', 'buildingStatus'])
+            ->orderByDesc('updated_at')
+            ->limit(5)
+            ->get()
+            ->map(fn ($b) => [
+                'building_id'     => $b->building_id,
+                'building_name'   => $b->building_name,
+                'barangay_name'   => $b->barangay?->barangay_name,
+                'building_status' => $b->buildingStatus?->status_name,
+                'updated_at'      => $b->updated_at?->toISOString(),
+            ]);
+
         return $this->success([
             'totals' => [
-                'buildings'       => $totalBuildings,
-                'permits'         => $totalPermits,
-                'expired_permits' => $expiredPermits,
-                'open_findings'   => $openFindings,
-                'active_users'    => $activeUsers,
+                'buildings'            => $totalBuildings,
+                'permits'              => $totalPermits,
+                'expired_permits'      => $expiredPermits,
+                'open_findings'        => $openFindings,
+                'active_users'         => $activeUsers,
+                'high_hazard_buildings'=> $highHazardBuildings,
             ],
             'permits_by_status'      => $permitsByStatus,
             'buildings_by_barangay'  => $buildingsByBarangay,
             'recent_permits'         => $recentPermits,
+            'recent_buildings'       => $recentBuildings,
         ]);
     }
 }

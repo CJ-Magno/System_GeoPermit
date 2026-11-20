@@ -8,7 +8,7 @@ import { Skeleton, SkeletonGroup, BarsSkeleton } from '../../components/ui/Skele
 import { StatusBadge } from '../../components/ui/Badge'
 import { formatDate } from '../../utils/formatters'
 import { buildingService } from '../../services/buildings'
-import { permitService } from '../../services/permits'
+import { dashboardService } from '../../services/dashboard'
 import BaseMap from '../../components/map/BaseMap'
 import BuildingMarker from '../../components/map/BuildingMarker'
 
@@ -41,14 +41,9 @@ function ComplianceBar({ label, count, total, color, bg }) {
 }
 
 export default function OverviewPage() {
-  const { data: buildings, isLoading: buildingsLoading } = useQuery({
-    queryKey: ['buildings', { page: 1 }],
-    queryFn: () => buildingService.list({ page: 1 }),
-  })
-
-  const { data: permits, isLoading: permitsLoading } = useQuery({
-    queryKey: ['permits', { page: 1 }],
-    queryFn: () => permitService.list({ page: 1 }),
+  const { data: stats, isLoading: statsLoading } = useQuery({
+    queryKey: ['dashboard-stats'],
+    queryFn: () => dashboardService.stats(),
   })
 
   const { data: geojson, isLoading: geojsonLoading } = useQuery({
@@ -56,18 +51,18 @@ export default function OverviewPage() {
     queryFn: () => buildingService.geojson(),
   })
 
-  const totalBuildings = buildings?.meta?.total || 0
-  const totalPermits   = permits?.meta?.total   || 0
-  const allPermits     = permits?.data           || []
+  const totalBuildings = stats?.totals?.buildings    || 0
+  const totalPermits   = stats?.totals?.permits      || 0
+  const highHazard     = stats?.totals?.high_hazard_buildings || 0
 
-  const compliant  = allPermits.filter(p => p.permit_status === 'Compliant').length
-  const forReview  = allPermits.filter(p => ['For review','For Review','Needs review','Needs Review'].includes(p.permit_status)).length
-  const incomplete = allPermits.filter(p => p.permit_status === 'Incomplete').length
-  const noRecord   = allPermits.filter(p => ['No permit record','No Permit Record'].includes(p.permit_status)).length
-  const highHazard = (buildings?.data || []).filter(b => b.risk_level === 'High').length
+  const byStatus  = stats?.permits_by_status || {}
+  const compliant = byStatus['Compliant'] || 0
+  const forReview = (byStatus['For Review'] || 0) + (byStatus['For review'] || 0) + (byStatus['Needs Review'] || 0) + (byStatus['Needs review'] || 0)
+  const incomplete = byStatus['Incomplete'] || 0
+  const noRecord   = (byStatus['No permit record'] || 0) + (byStatus['No Permit Record'] || 0)
 
   const counts = { compliant, forReview, incomplete, noRecord }
-  const recentBuildings = (buildings?.data || []).slice(0, 5)
+  const recentBuildings = stats?.recent_buildings || []
 
   const tableColumns = [
     {
@@ -88,10 +83,10 @@ export default function OverviewPage() {
     <div className="space-y-6">
       {/* Stat cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard loading={buildingsLoading} title="Public Buildings"       value={totalBuildings} subtitle="Recorded across barangays"  icon={Building2}    color="blue"    />
-        <StatCard loading={permitsLoading}   title="Permit Records"         value={totalPermits}   subtitle="Existing records on file"   icon={FileText}     color="emerald" />
-        <StatCard loading={permitsLoading}   title="For Compliance Review"  value={forReview}      subtitle="Needs staff attention"      icon={AlertCircle}  color="amber"   />
-        <StatCard loading={buildingsLoading} title="High Hazard Exposure"   value={highHazard}     subtitle="Based on available data"    icon={TriangleAlert} color="red"    />
+        <StatCard loading={statsLoading} title="Public Buildings"       value={totalBuildings} subtitle="Recorded across barangays"  icon={Building2}    color="blue"    />
+        <StatCard loading={statsLoading} title="Permit Records"         value={totalPermits}   subtitle="Existing records on file"   icon={FileText}     color="emerald" />
+        <StatCard loading={statsLoading} title="For Compliance Review"  value={forReview}      subtitle="Needs staff attention"      icon={AlertCircle}  color="amber"   />
+        <StatCard loading={statsLoading} title="High Hazard Exposure"   value={highHazard}     subtitle="Based on available data"    icon={TriangleAlert} color="red"    />
       </div>
 
       {/* Map + compliance */}
@@ -126,7 +121,7 @@ export default function OverviewPage() {
             <span className="text-xs text-gray-400">{totalPermits} total</span>
           }
         >
-          {permitsLoading ? <BarsSkeleton rows={4} /> : (
+          {statsLoading ? <BarsSkeleton rows={4} /> : (
             <div className="space-y-5">
               {COMPLIANCE_ITEMS.map(item => (
                 <ComplianceBar
@@ -157,7 +152,7 @@ export default function OverviewPage() {
           </Link>
         }
       >
-        {buildingsLoading ? <TableSkeleton rows={5} cols={4} /> : (
+        {statsLoading ? <TableSkeleton rows={5} cols={4} /> : (
           <Table columns={tableColumns} data={recentBuildings} emptyMessage="No buildings found." />
         )}
       </Card>
