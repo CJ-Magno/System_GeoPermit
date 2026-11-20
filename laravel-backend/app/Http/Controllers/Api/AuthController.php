@@ -11,6 +11,8 @@ use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class AuthController extends Controller
 {
@@ -79,5 +81,39 @@ class AuthController extends Controller
 
         // Generic message regardless of whether the email exists (security best practice)
         return $this->success(null, 'If that email is registered, your administrator has been notified. Please contact your office directly to follow up on the password reset.');
+    }
+
+    public function updateProfile(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $data = $request->validate([
+            'first_name' => ['sometimes', 'string', 'max:100'],
+            'last_name'  => ['sometimes', 'string', 'max:100'],
+            'email'      => ['sometimes', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->user_id, 'user_id')],
+        ]);
+
+        $user->update($data);
+
+        return $this->success(new UserResource($user->fresh('role')), 'Profile updated successfully.');
+    }
+
+    public function changePassword(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $request->validate([
+            'current_password'      => ['required', 'string'],
+            'password'              => ['required', 'string', 'min:8', 'confirmed'],
+            'password_confirmation' => ['required'],
+        ]);
+
+        if (! Hash::check($request->input('current_password'), $user->password)) {
+            return $this->error('Current password is incorrect.', 422);
+        }
+
+        $user->update(['password' => Hash::make($request->input('password'))]);
+
+        return $this->success(null, 'Password changed successfully.');
     }
 }
