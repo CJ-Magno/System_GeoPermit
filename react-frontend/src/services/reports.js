@@ -12,7 +12,7 @@ export const reportService = {
     const res = await client.get('/reports')
     return res.data
   },
-  async preview({ report_type, type, barangay_id, date_from, date_to }) {
+  async preview({ report_type, type, barangay_id, date_from, date_to, building_name, building_type_id, permit_status_id, risk_level }) {
     const rt = report_type || type
     if (USE_MOCK) {
       await delay(600)
@@ -33,7 +33,7 @@ export const reportService = {
       const chartData = [{ name: 'Compliant', value: 12 }, { name: 'For review', value: 4 }, { name: 'Incomplete', value: 2 }, { name: 'No record', value: 2 }]
       return { title: 'Permit Compliance Summary', chart_type: 'pie', chart_data: chartData, table_data: mockPermits.slice(0, 8).map(p => ({ permit_number: p.permit_number, building: p.building_name, type: p.permit_type, status: p.permit_status })) }
     }
-    const res = await client.get('/reports/preview', { params: { report_type: rt, barangay_id, date_from, date_to } })
+    const res = await client.get('/reports/preview', { params: { report_type: rt, barangay_id, date_from, date_to, building_name, building_type_id, permit_status_id, risk_level } })
     return res.data
   },
   async download(report) {

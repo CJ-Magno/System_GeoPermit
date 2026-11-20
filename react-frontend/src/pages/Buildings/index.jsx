@@ -11,7 +11,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../components/ui/Toast'
 
 export default function BuildingsPage() {
-  const { canEdit } = useAuth()
+  const { canEdit, canAddBuilding } = useAuth()
   const toast = useToast()
   const queryClient = useQueryClient()
   const [statusModal, setStatusModal] = useState(null)
@@ -131,7 +131,7 @@ export default function BuildingsPage() {
               )}
             </div>
           </div>
-          {canEdit && (
+          {canAddBuilding && (
             <Link
               to="/buildings/new"
               className="flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-lg text-white bg-blue-700 hover:bg-blue-800 transition-colors"

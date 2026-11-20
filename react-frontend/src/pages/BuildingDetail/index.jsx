@@ -56,7 +56,7 @@ function TabBar({ tabs, active, onSelect }) {
 
 export default function BuildingDetailPage() {
   const { id } = useParams()
-  const { canEdit } = useAuth()
+  const { canEdit, isManagement } = useAuth()
   const toast = useToast()
   const queryClient = useQueryClient()
   const [tab, setTab] = useState('details')
@@ -214,7 +214,7 @@ export default function BuildingDetailPage() {
         </div>
       </Card>
 
-      <TabBar tabs={TABS} active={tab} onSelect={(key) => {
+      <TabBar tabs={isManagement ? TABS.filter(t => t.key !== 'activity') : TABS} active={tab} onSelect={(key) => {
         setTab(key)
         if (key === 'landscape' && building && !(building.landscape_features?.length) && building.latitude && !autoDetectMutation.isPending) {
           autoDetectMutation.mutate()

@@ -44,7 +44,9 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
         <Route path="/" element={<OverviewPage />} />
         <Route path="/buildings" element={<BuildingsPage />} />
-        <Route path="/buildings/new" element={<AddBuildingPage />} />
+        <Route path="/buildings/new" element={
+          <RoleGuard roles={['System Administrator', 'MEO Personnel']}><AddBuildingPage /></RoleGuard>
+        } />
         <Route path="/buildings/:id" element={<BuildingDetailPage />} />
         <Route path="/buildings/:id/edit" element={<EditBuildingPage />} />
         <Route path="/permits" element={<PermitsPage />} />
