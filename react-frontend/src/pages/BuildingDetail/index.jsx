@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { Pencil, MapPin, FileText, TriangleAlert, TreePine, Activity, Building2, Plus } from 'lucide-react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Pencil, MapPin, FileText, TriangleAlert, TreePine, Activity, Building2, Plus, ChevronDown, X } from 'lucide-react'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import { StatusBadge, RiskBadge } from '../../components/ui/Badge'
 import { DetailSkeleton } from '../../components/ui/Skeleton'
 import { formatDate, formatDateTime } from '../../utils/formatters'
 import { buildingService } from '../../services/buildings'
+import { lookupService } from '../../services/lookups'
 import { permitService } from '../../services/permits'
 import { useAuth } from '../../context/AuthContext'
+import { useToast } from '../../components/ui/Toast'
 import BaseMap from '../../components/map/BaseMap'
 import BuildingMarker from '../../components/map/BuildingMarker'
 
@@ -55,12 +57,34 @@ function TabBar({ tabs, active, onSelect }) {
 export default function BuildingDetailPage() {
   const { id } = useParams()
   const { canEdit } = useAuth()
+  const toast = useToast()
+  const queryClient = useQueryClient()
   const [tab, setTab] = useState('details')
+  const [statusModal, setStatusModal] = useState(false)
+  const [selectedStatusId, setSelectedStatusId] = useState('')
 
   const { data: building, isLoading } = useQuery({
     queryKey: ['building', id],
     queryFn: () => buildingService.get(id),
   })
+
+  const { data: lookups } = useQuery({ queryKey: ['lookups'], queryFn: lookupService.all })
+
+  const statusMutation = useMutation({
+    mutationFn: (building_status_id) => buildingService.update(id, { building_status_id }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['building', id] })
+      queryClient.invalidateQueries({ queryKey: ['buildings'] })
+      toast({ message: 'Building status updated.' })
+      setStatusModal(false)
+    },
+    onError: () => toast({ message: 'Failed to update status.', type: 'error' }),
+  })
+
+  const openStatusModal = () => {
+    setSelectedStatusId(String(building.building_status_id ?? ''))
+    setStatusModal(true)
+  }
 
   // Live permits query — always fresh, independent of building cache
   const { data: permitsData, isLoading: permitsLoading } = useQuery({
@@ -74,6 +98,7 @@ export default function BuildingDetailPage() {
   if (!building) return <div className="text-center py-16 text-gray-400">Building not found.</div>
 
   return (
+    <>
     <div className="space-y-4">
       {/* Header card */}
       <Card>
@@ -97,9 +122,17 @@ export default function BuildingDetailPage() {
             </div>
           </div>
           {canEdit && (
-            <Link to={`/buildings/${id}/edit`}>
-              <Button variant="secondary" size="sm"><Pencil size={14} /> Edit</Button>
-            </Link>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={openStatusModal}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-200 text-gray-700 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-700 transition-colors"
+              >
+                <Pencil size={13} /> Change Status
+              </button>
+              <Link to={`/buildings/${id}/edit`}>
+                <Button variant="secondary" size="sm"><Pencil size={14} /> Edit</Button>
+              </Link>
+            </div>
           )}
         </div>
       </Card>
@@ -275,5 +308,49 @@ export default function BuildingDetailPage() {
         </Card>
       )}
     </div>
+
+    {/* Change Building Status Modal */}
+    {statusModal && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+        <div className="bg-white rounded-xl shadow-xl w-full max-w-sm mx-4 p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-semibold text-gray-800">Change Building Status</h3>
+            <button onClick={() => setStatusModal(false)} className="p-1 rounded text-gray-400 hover:text-gray-600 hover:bg-gray-100">
+              <X size={15} />
+            </button>
+          </div>
+          <p className="text-xs text-gray-500 mb-4">
+            <span className="font-medium text-gray-700">{building.building_name}</span>
+            {building.building_code && <span className="ml-1 font-mono text-gray-400">({building.building_code})</span>}
+          </p>
+          <div className="relative mb-5">
+            <select
+              value={selectedStatusId}
+              onChange={e => setSelectedStatusId(e.target.value)}
+              className="w-full pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white appearance-none"
+            >
+              <option value="">Select status…</option>
+              {lookups?.building_statuses?.map(s => (
+                <option key={s.building_status_id} value={String(s.building_status_id)}>{s.status_name}</option>
+              ))}
+            </select>
+            <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button onClick={() => setStatusModal(false)} className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 font-medium">
+              Cancel
+            </button>
+            <button
+              disabled={!selectedStatusId || statusMutation.isPending}
+              onClick={() => statusMutation.mutate(Number(selectedStatusId))}
+              className="px-4 py-2 text-sm rounded-lg bg-blue-700 text-white hover:bg-blue-800 disabled:opacity-50 font-medium"
+            >
+              {statusMutation.isPending ? 'Saving…' : 'Save'}
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   )
 }
