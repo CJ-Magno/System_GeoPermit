@@ -61,6 +61,11 @@ class Building extends Model
         return $this->hasMany(Permit::class, 'building_id', 'building_id');
     }
 
+    public function documents()
+    {
+        return $this->hasMany(BuildingDocument::class, 'building_id', 'building_id');
+    }
+
     public function getRiskLevelAttribute(): string
     {
         $levels = $this->hazardAssessments->pluck('hazard_level');

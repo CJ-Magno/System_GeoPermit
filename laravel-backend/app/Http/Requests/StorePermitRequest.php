@@ -23,6 +23,8 @@ class StorePermitRequest extends FormRequest
             'issuing_authority'=> ['nullable', 'string', 'max:255'],
             'permit_fee_amount'=> ['nullable', 'numeric', 'min:0'],
             'remarks'          => ['nullable', 'string'],
+            'documents'        => ['nullable', 'array'],
+            'documents.*'      => ['integer', 'exists:document_types,document_type_id'],
         ];
     }
 }

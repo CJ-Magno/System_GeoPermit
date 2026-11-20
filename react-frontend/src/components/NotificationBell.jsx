@@ -11,7 +11,7 @@ const QUERY_KEY = ['notifications']
 const TYPE_STYLE = {
   permit_expired:   { icon: FileWarning,   bg: 'bg-red-50',    fg: 'text-red-600' },
   permit_expiring:  { icon: CalendarClock, bg: 'bg-amber-50',  fg: 'text-amber-600' },
-  finding_open:     { icon: ClipboardList, bg: 'bg-orange-50', fg: 'text-orange-600' },
+  finding_open:     { icon: ClipboardList, bg: 'bg-amber-50',  fg: 'text-amber-600' },
   buildings_review: { icon: ClipboardList, bg: 'bg-blue-50',   fg: 'text-blue-600' },
   high_risk:        { icon: TriangleAlert, bg: 'bg-red-50',    fg: 'text-red-600' },
 }
@@ -126,7 +126,7 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <div className="fixed sm:absolute left-2 right-2 sm:left-auto sm:right-0 top-16 sm:top-auto sm:mt-1 sm:w-96 bg-white border border-gray-200 rounded-xl shadow-xl z-50 overflow-hidden">
+        <div className="fixed sm:absolute left-2 right-2 sm:left-auto sm:right-0 top-16 sm:top-auto sm:mt-1 sm:w-96 bg-white border border-gray-200 rounded-lg z-50 overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
             <div className="text-sm font-semibold text-text-dark">
               Notifications

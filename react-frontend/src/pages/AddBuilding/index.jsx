@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, TriangleAlert } from 'lucide-react'
+import { Loader2, TriangleAlert, CheckCircle2, Circle, ClipboardList, Layers } from 'lucide-react'
 import HazardRiskFields, { emptyHazardRow, validateHazards, hazardsPayload } from '../../components/HazardRiskFields'
 import { RiskBadge } from '../../components/ui/Badge'
 import { hazardService } from '../../services/hazards'
@@ -9,6 +9,7 @@ import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
+import Modal from '../../components/ui/Modal'
 import { useToast } from '../../components/ui/Toast'
 import { buildingService } from '../../services/buildings'
 import { lookupService } from '../../services/lookups'
@@ -19,8 +20,16 @@ import { isInsideBongabong, RESTRICT_PROPS } from '../../components/map/Bongabon
 // Mirrors the Basic Information / Location / Coordinates / Other cards below
 const BUILDING_FORM_SKELETON = [{ fields: 3 }, { fields: 3 }, { fields: 4, map: true }, { fields: 1, textarea: true }]
 
+const TILES = {
+  street:    { url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '&copy; OpenStreetMap contributors' },
+  satellite: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attribution: 'Tiles &copy; Esri' },
+}
+
 function LocationPicker({ lat, lng, onChange }) {
   const [outside, setOutside] = useState(false)
+  const [satellite, setSatellite] = useState(false)
+  const tile = TILES[satellite ? 'satellite' : 'street']
+
   function MapClicker() {
     useMapEvents({
       click: (e) => {
@@ -34,12 +43,20 @@ function LocationPicker({ lat, lng, onChange }) {
   }
   return (
     <div>
-      <div style={{ height: 260, borderRadius: 8, overflow: 'hidden' }}>
+      <div style={{ height: 260, borderRadius: 8, overflow: 'hidden', position: 'relative' }}>
         <MapContainer center={lat ? [lat, lng] : BONGABONG_CENTER} zoom={13} {...RESTRICT_PROPS} style={{ height: '100%', width: '100%' }}>
-          <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" />
+          <TileLayer url={tile.url} attribution={tile.attribution} />
           <MapClicker />
           {lat && <Marker position={[lat, lng]} />}
         </MapContainer>
+        <button
+          type="button"
+          onClick={() => setSatellite(s => !s)}
+          style={{ position: 'absolute', bottom: 24, right: 8, zIndex: 1000 }}
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-medium bg-white border-gray-200 text-gray-700 hover:bg-gray-50 shadow transition-colors"
+        >
+          <Layers size={12} /> {satellite ? 'Street' : 'Satellite'}
+        </button>
       </div>
       <p className={outside ? 'text-[11px] mt-1 text-red-500' : 'text-[11px] mt-1 text-gray-400'}>
         {outside ? 'That point is outside Bongabong. Pick a point within Bongabong.' : 'Click on the map to set the location (must be within Bongabong).'}
@@ -97,26 +114,29 @@ function DetectionStatus({ coords, query, touched, onApply }) {
     return <div className="mb-3 p-3 rounded-lg bg-gray-50 text-xs text-gray-600"><b>No Available Hazard Data</b> for this location. Add hazards manually if you have an assessment.</div>
   }
   const overall = query.data.overall
-  const isEstimate = detected.some(([, h]) => h.source === 'estimate')
   const highish = ['High', 'Moderate-to-High'].includes(overall?.level)
   return (
     <div className={`mb-3 p-3 rounded-lg border text-xs ${highish ? 'bg-red-50 border-red-200' : 'bg-amber-50 border-amber-200'}`}>
-      <div className="flex items-center gap-1.5 font-semibold text-gray-800">
+      <div className="flex items-center gap-1.5 font-semibold text-gray-800 mb-2">
         <TriangleAlert size={13} className={highish ? 'text-red-600' : 'text-amber-600'} />
         Hazard risk detected at this location
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2">
-        {hazards.map(([name, h]) => (
-          <span key={name} className="flex items-center gap-1.5 text-gray-600">{name}: {h.level ? <RiskBadge level={h.level} /> : <span className="text-gray-400">No Available Hazard Data</span>}</span>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+        {hazards.filter(([, h]) => h.level).map(([name, h]) => (
+          <span key={name} className="flex items-center gap-1.5 text-gray-600">
+            {name}: <RiskBadge level={h.level} />
+          </span>
         ))}
-        {overall?.level && <span className="flex items-center gap-1.5 text-gray-600">Overall: <RiskBadge level={overall.level} /></span>}
+        {overall?.level && (
+          <span className="flex items-center gap-1.5 text-gray-700 font-medium">
+            Overall: <RiskBadge level={overall.level} />
+          </span>
+        )}
       </div>
-      <p className="mt-2 text-[11px] text-gray-500">
-        {isEstimate ? 'Source: GeoPermit estimate (SRTM elevation + OpenStreetMap coast/rivers) — not an official hazard map.' : 'Source: official hazard map loaded in GeoPermit.'}
-        {' '}Values are filled in below; review them before saving.
-      </p>
       {touched && (
-        <button type="button" onClick={onApply} className="mt-2 text-[11px] font-semibold text-primary hover:underline">Replace the rows below with the detected values</button>
+        <button type="button" onClick={onApply} className="mt-2 text-[11px] font-semibold text-blue-700 hover:underline">
+          Re-apply detected values
+        </button>
       )}
     </div>
   )
@@ -128,8 +148,11 @@ export default function AddBuildingPage() {
   const queryClient = useQueryClient()
   const [form, setForm] = useState({ building_name: '', building_type_id: '', building_status_id: '2', barangay_id: '', street_address: '', managing_office: '', year_built: '', description: '', latitude: '', longitude: '', elevation_m: '', coordinate_source: 'GPS', hazards: [] })
   const [errors, setErrors] = useState({})
-  const [hazardsTouched, setHazardsTouched] = useState(false) // user edited rows → don't overwrite on re-detect
-  const [coords, setCoords] = useState(null) // debounced, valid location to assess
+  const [hazardsTouched, setHazardsTouched] = useState(false)
+  const [coords, setCoords] = useState(null)
+  const [docsOpen, setDocsOpen] = useState(false)
+  const [selectedDocs, setSelectedDocs] = useState(new Set())
+  const [docsTouched, setDocsTouched] = useState(false)
 
   const { data: lookups, isLoading: lookupsLoading } = useQuery({ queryKey: ['lookups'], queryFn: lookupService.all })
 
@@ -162,6 +185,16 @@ export default function AddBuildingPage() {
     if (assess.data && !hazardsTouched) applyDetected()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assess.data])
+
+  const docTypes = lookups?.document_types || []
+
+  const openDocsModal = () => { setDocsOpen(true) }
+  const toggleDoc = (id) => setSelectedDocs(prev => {
+    const next = new Set(prev)
+    next.has(id) ? next.delete(id) : next.add(id)
+    return next
+  })
+  const confirmDocs = () => { setDocsTouched(true); setDocsOpen(false) }
 
   const mutation = useMutation({
     mutationFn: buildingService.create,
@@ -199,7 +232,7 @@ export default function AddBuildingPage() {
     if (form.year_built && (isNaN(form.year_built) || String(form.year_built).length !== 4)) errs.year_built = ['Enter a 4-digit year.']
     Object.assign(errs, validateHazards(form.hazards))
     if (Object.keys(errs).length) { setErrors(errs); return }
-    mutation.mutate({ ...form, hazards: hazardsPayload(form.hazards) })
+    mutation.mutate({ ...form, hazards: hazardsPayload(form.hazards), documents: Array.from(selectedDocs) })
   }
 
   const E = (key) => errors[key]?.[0] ? <p className="text-xs text-red-500 mt-0.5">{errors[key][0]}</p> : null
@@ -207,6 +240,7 @@ export default function AddBuildingPage() {
   if (lookupsLoading) return <FormSkeleton sections={BUILDING_FORM_SKELETON} />
 
   return (
+    <>
     <form onSubmit={handleSubmit} className="space-y-4 max-w-3xl">
       <Card title="Basic Information">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -285,10 +319,113 @@ export default function AddBuildingPage() {
         </div>
       </Card>
 
+      {/* Documentary Requirements */}
+      <Card
+        title="Documentary Requirements"
+        actions={
+          <Button type="button" variant="secondary" size="sm" onClick={openDocsModal}>
+            <ClipboardList size={14} /> Select Documents
+          </Button>
+        }
+      >
+        <p className="text-xs text-gray-400 mb-3">
+          Based on Bongabong MEO Citizens Charter — Building Permit requirements.
+        </p>
+        {docsTouched || selectedDocs.size > 0 ? (
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs text-gray-500">
+                <span className="font-semibold text-gray-700">
+                  {docTypes.filter(d => d.is_required && selectedDocs.has(d.document_type_id)).length}
+                </span> of {docTypes.filter(d => d.is_required).length} required documents on file
+              </span>
+              <button type="button" onClick={openDocsModal} className="text-xs text-blue-700 hover:underline">Edit</button>
+            </div>
+            {docTypes.filter(d => d.is_required).map(doc => (
+              <div key={doc.document_type_id} className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm ${selectedDocs.has(doc.document_type_id) ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-700'}`}>
+                {selectedDocs.has(doc.document_type_id)
+                  ? <CheckCircle2 size={14} className="text-green-600 flex-shrink-0" />
+                  : <Circle size={14} className="text-red-400 flex-shrink-0" />
+                }
+                {doc.document_name}
+              </div>
+            ))}
+            {docTypes.filter(d => !d.is_required && selectedDocs.has(d.document_type_id)).map(doc => (
+              <div key={doc.document_type_id} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm bg-blue-50 text-blue-800">
+                <CheckCircle2 size={14} className="text-blue-600 flex-shrink-0" />
+                {doc.document_name}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-gray-400">No documents selected yet. Click "Select Documents" to mark which requirements have been submitted.</p>
+        )}
+      </Card>
+
       <div className="flex gap-3">
         <Button type="submit" disabled={mutation.isPending}>{mutation.isPending ? 'Saving…' : 'Save Building'}</Button>
         <Button type="button" variant="secondary" onClick={() => navigate('/buildings')}>Cancel</Button>
       </div>
     </form>
+
+    {/* Documentary Requirements Modal */}
+    <Modal open={docsOpen} onClose={() => setDocsOpen(false)} title="Documentary Requirements" size="lg">
+      <div className="mb-4 px-3 py-2 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-800">
+        <span className="font-semibold">Source:</span> Bongabong MEO Citizens Charter — same requirements apply for Building Permit and Building Permit (if construction already started).
+      </div>
+      <p className="text-xs text-gray-500 mb-4">Tick each document that has been submitted / is on file.</p>
+      <div className="space-y-5">
+        <div>
+          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-2">Required Documents</p>
+          <div className="space-y-1">
+            {docTypes.filter(d => d.is_required).map(doc => (
+              <button
+                key={doc.document_type_id}
+                type="button"
+                onClick={() => toggleDoc(doc.document_type_id)}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${selectedDocs.has(doc.document_type_id) ? 'bg-blue-50 border border-blue-200' : 'bg-gray-50 border border-gray-200 hover:bg-gray-100'}`}
+              >
+                {selectedDocs.has(doc.document_type_id)
+                  ? <CheckCircle2 size={15} className="text-blue-700 flex-shrink-0" />
+                  : <Circle size={15} className="text-gray-300 flex-shrink-0" />
+                }
+                <span className={`text-sm ${selectedDocs.has(doc.document_type_id) ? 'text-blue-800 font-medium' : 'text-gray-700'}`}>
+                  {doc.document_name}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-2">Conditional / Agency Clearances</p>
+          <div className="space-y-1">
+            {docTypes.filter(d => !d.is_required).map(doc => (
+              <button
+                key={doc.document_type_id}
+                type="button"
+                onClick={() => toggleDoc(doc.document_type_id)}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${selectedDocs.has(doc.document_type_id) ? 'bg-blue-50 border border-blue-200' : 'bg-gray-50 border border-gray-200 hover:bg-gray-100'}`}
+              >
+                {selectedDocs.has(doc.document_type_id)
+                  ? <CheckCircle2 size={15} className="text-blue-700 flex-shrink-0" />
+                  : <Circle size={15} className="text-gray-300 flex-shrink-0" />
+                }
+                <span className={`text-sm ${selectedDocs.has(doc.document_type_id) ? 'text-blue-800 font-medium' : 'text-gray-700'}`}>
+                  {doc.document_name}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="flex items-center justify-between pt-4 mt-4 border-t border-gray-100">
+        <span className="text-xs text-gray-400">{selectedDocs.size} document{selectedDocs.size !== 1 ? 's' : ''} selected</span>
+        <div className="flex gap-2">
+          <Button variant="secondary" onClick={() => setDocsOpen(false)}>Cancel</Button>
+          <Button onClick={confirmDocs}>Confirm Selection</Button>
+        </div>
+      </div>
+    </Modal>
+    </>
   )
 }

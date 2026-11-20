@@ -45,9 +45,9 @@ export default function ProfilePage() {
     <div className="max-w-2xl space-y-4">
       <Card>
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-full bg-[#14254A] text-white text-xl font-bold flex items-center justify-center">{initials(name)}</div>
+          <div className="w-16 h-16 rounded-full bg-blue-700 text-white text-xl font-bold flex items-center justify-center">{initials(name)}</div>
           <div>
-            <div className="text-lg font-bold text-[#0F1E3D]">{name}</div>
+            <div className="text-lg font-semibold text-gray-900">{name}</div>
             <div className="text-sm text-gray-500">{user?.email}</div>
             <div className="text-xs text-gray-400 mt-0.5">{user?.role_name}</div>
           </div>
