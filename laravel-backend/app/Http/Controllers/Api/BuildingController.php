@@ -203,9 +203,8 @@ class BuildingController extends Controller
             return $this->error('Building has no coordinates. Set them on the Location tab first.', 422);
         }
 
-        if ($building->landscapeFeatures->isNotEmpty()) {
-            return $this->success($building->landscapeFeatures, 'Features already detected.');
-        }
+        // Clear existing auto-detected features before re-running
+        $building->landscapeFeatures()->delete();
 
         $lat    = (float) $building->latitude;
         $lng    = (float) $building->longitude;
@@ -274,24 +273,6 @@ class BuildingController extends Controller
                 'distance_m'       => $distance,
                 'assessment_notes' => 'Auto-detected from OpenStreetMap.',
             ]);
-        }
-
-        // No OSM data found — seed with standard Philippine landscape placeholders
-        if (empty($created)) {
-            $defaults = [
-                ['Vegetation / Trees',       'Vegetation',      null],
-                ['Agricultural / Rice Field','Agricultural Land',null],
-                ['Drainage / Creek',         'Waterway',        null],
-            ];
-            foreach ($defaults as [$name, $type, $dist]) {
-                $created[] = BuildingLandscapeFeature::create([
-                    'building_id'      => $buildingId,
-                    'feature_name'     => $name,
-                    'feature_type'     => $type,
-                    'distance_m'       => $dist,
-                    'assessment_notes' => 'Default placeholder — update with actual observed distance.',
-                ]);
-            }
         }
 
         return $this->success($created, count($created) . ' landscape feature(s) detected.');
