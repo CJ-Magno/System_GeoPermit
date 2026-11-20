@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StorePermitRequest;
 use App\Http\Requests\UpdatePermitRequest;
 use App\Http\Resources\PermitResource;
+use App\Models\BuildingActivityLog;
 use App\Models\DocumentType;
 use App\Models\Permit;
 use App\Models\PermitDocument;
@@ -101,6 +102,12 @@ class PermitController extends Controller
 
         $permit->load(['building', 'permitType', 'permitStatus']);
 
+        BuildingActivityLog::write($request->user()->user_id, 'permit_added', [
+            'building_id' => $permit->building_id,
+            'entity_type' => 'permit',
+            'description' => 'Permit ' . $permit->permit_number . ' added',
+        ]);
+
         return $this->created(new PermitResource($permit), 'Permit created successfully.');
     }
 
@@ -137,6 +144,12 @@ class PermitController extends Controller
 
         $permit->update($request->validated());
         $permit->load(['building', 'permitType', 'permitStatus']);
+
+        BuildingActivityLog::write($request->user()->user_id, 'permit_updated', [
+            'building_id' => $permit->building_id,
+            'entity_type' => 'permit',
+            'description' => 'Permit ' . $permit->permit_number . ' updated',
+        ]);
 
         return $this->success(new PermitResource($permit), 'Permit updated successfully.');
     }
@@ -181,6 +194,14 @@ class PermitController extends Controller
         );
 
         $this->syncPermitStatus($permit);
+
+        $doc->load('documentType');
+        $docName = $doc->documentType?->document_name ?? 'Document';
+        BuildingActivityLog::write($request->user()->user_id, 'doc_updated', [
+            'building_id' => $permit->building_id,
+            'entity_type' => 'document',
+            'description' => $docName . ' marked ' . $data['verification_status'],
+        ]);
 
         return $this->success($doc, 'Document status updated.');
     }

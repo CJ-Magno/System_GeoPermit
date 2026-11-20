@@ -39,11 +39,13 @@ class SystemLogController extends Controller
                 'action'        => $log->action,
                 'action_label'  => $actionLabels[$log->action] ?? ucfirst(str_replace('_', ' ', $log->action)),
                 'entity_type'   => $log->entity_type ?? 'building',
+                'description'   => $log->description,
                 'building_id'   => $log->building_id,
                 'building_name' => $log->building?->building_name,
                 'user_name'     => $log->user
                     ? trim("{$log->user->first_name} {$log->user->last_name}")
                     : 'System',
+                'role_name'     => $log->user?->role_name,
                 'created_at'    => $log->created_at?->toISOString(),
             ]),
             'meta' => [

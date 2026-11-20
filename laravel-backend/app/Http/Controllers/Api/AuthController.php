@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Http\Resources\UserResource;
+use App\Models\BuildingActivityLog;
 use App\Models\Role;
 use App\Models\User;
 use App\Traits\ApiResponse;
@@ -33,6 +34,11 @@ class AuthController extends Controller
 
         $token = $user->createToken('api-token')->plainTextToken;
 
+        BuildingActivityLog::write($user->user_id, 'auth_login', [
+            'entity_type' => 'auth',
+            'description' => $user->role_name . ' signed in',
+        ]);
+
         return $this->success([
             'token' => $token,
             'user'  => new UserResource($user),
@@ -46,7 +52,14 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
-        $request->user()->currentAccessToken()->delete();
+        $user = $request->user();
+
+        BuildingActivityLog::write($user->user_id, 'auth_logout', [
+            'entity_type' => 'auth',
+            'description' => $user->role_name . ' signed out',
+        ]);
+
+        $user->currentAccessToken()->delete();
 
         return $this->success(null, 'Logged out successfully.');
     }

@@ -11,8 +11,8 @@ const ACTION_COLORS = {
   created:        { bg: '#D1FAE5', text: '#065F46', label: 'Building Added' },
   updated:        { bg: '#DBEAFE', text: '#1E40AF', label: 'Building Updated' },
   deleted:        { bg: '#FEE2E2', text: '#991B1B', label: 'Building Deleted' },
-  auth_login:     { bg: '#F3F4F6', text: '#374151', label: 'User Login' },
-  auth_logout:    { bg: '#F3F4F6', text: '#374151', label: 'User Logout' },
+  auth_login:     { bg: '#ECFDF5', text: '#065F46', label: 'Signed In' },
+  auth_logout:    { bg: '#F3F4F6', text: '#6B7280', label: 'Signed Out' },
   permit_added:   { bg: '#E0E7FF', text: '#3730A3', label: 'Permit Added' },
   permit_updated: { bg: '#EDE9FE', text: '#5B21B6', label: 'Permit Updated' },
   doc_updated:    { bg: '#FEF3C7', text: '#92400E', label: 'Document Updated' },
@@ -65,24 +65,39 @@ export default function SystemLogPage() {
       render: r => (
         <div className="flex items-center gap-1.5 text-xs text-gray-700">
           <User size={11} className="flex-shrink-0 text-gray-400" />
-          {r.user_name || '—'}
+          <div>
+            <div>{r.user_name || '—'}</div>
+            {r.role_name && <div className="text-[10px] text-gray-400">{r.role_name}</div>}
+          </div>
         </div>
       ),
     },
     {
-      key: 'building_name',
-      label: 'Building',
-      render: r => r.building_id ? (
-        <Link
-          to={`/buildings/${r.building_id}`}
-          className="flex items-center gap-1.5 text-xs text-blue-700 hover:underline"
-        >
-          <Building2 size={11} className="flex-shrink-0" />
-          {r.building_name || `Building #${r.building_id}`}
-        </Link>
-      ) : (
-        <span className="text-xs text-gray-400">—</span>
-      ),
+      key: 'details',
+      label: 'Details',
+      render: r => {
+        if (r.description) {
+          return (
+            <div className="text-xs text-gray-600">
+              {r.description}
+              {r.building_id && (
+                <Link to={`/buildings/${r.building_id}`} className="ml-1.5 text-blue-700 hover:underline inline-flex items-center gap-0.5">
+                  <Building2 size={10} /> {r.building_name}
+                </Link>
+              )}
+            </div>
+          )
+        }
+        if (r.building_id) {
+          return (
+            <Link to={`/buildings/${r.building_id}`} className="flex items-center gap-1.5 text-xs text-blue-700 hover:underline">
+              <Building2 size={11} className="flex-shrink-0" />
+              {r.building_name || `Building #${r.building_id}`}
+            </Link>
+          )
+        }
+        return <span className="text-xs text-gray-400">—</span>
+      },
     },
   ]
 
