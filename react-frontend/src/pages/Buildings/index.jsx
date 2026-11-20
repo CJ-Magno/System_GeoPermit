@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient, useMutation, keepPreviousData } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Plus, Search, Eye, Pencil, Building2, ChevronDown, MapPin, Tag, X } from 'lucide-react'
+import { Plus, Search, Eye, Pencil, Building2, ChevronDown, MapPin, X } from 'lucide-react'
 import { Table, Skeleton } from '../../components/ui/Table'
 import { StatusBadge } from '../../components/ui/Badge'
 import Pagination from '../../components/ui/Pagination'
@@ -101,18 +101,13 @@ export default function BuildingsPage() {
             <Eye size={14} />
           </Link>
           {canEdit && (
-            <>
-              <button
-                onClick={() => openStatusModal(r)}
-                className="p-1.5 rounded-md text-gray-400 hover:text-amber-600 hover:bg-amber-50 transition-colors"
-                title="Change Status"
-              >
-                <Tag size={14} />
-              </button>
-              <Link to={`/buildings/${r.building_id}/edit`} className="p-1.5 rounded-md text-gray-400 hover:text-blue-700 hover:bg-blue-50 transition-colors" title="Edit">
-                <Pencil size={14} />
-              </Link>
-            </>
+            <button
+              onClick={() => openStatusModal(r)}
+              className="p-1.5 rounded-md text-gray-400 hover:text-amber-600 hover:bg-amber-50 transition-colors"
+              title="Change Status"
+            >
+              <Pencil size={14} />
+            </button>
           )}
         </div>
       ),
