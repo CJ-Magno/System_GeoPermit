@@ -6,7 +6,7 @@ import Modal from '../components/ui/Modal'
 import NotificationBell from '../components/NotificationBell'
 import {
   LayoutDashboard, Building2, FileText, Map, BarChart2, Users,
-  ChevronDown, Menu, X, LogOut, User,
+  ChevronDown, Menu, X, LogOut, User, Activity,
 } from 'lucide-react'
 
 const NAV_ITEMS = [
@@ -122,6 +122,7 @@ function Sidebar({ onClose, onLogout }) {
           <>
             <SectionLabel>Administration</SectionLabel>
             <NavItem to="/users" label="User Management" icon={Users} onClick={onClose} />
+            <NavItem to="/system-log" label="System Log" icon={Activity} onClick={onClose} />
           </>
         )}
       </nav>
@@ -162,6 +163,7 @@ function PageHeader({ onLogout }) {
       '/map': { title: 'Hazard Risk Map', desc: 'Geospatial view of public buildings and natural hazard areas in Bongabong.' },
       '/reports': { title: 'Reports', desc: 'Generate and download inventory, compliance, and hazard exposure reports.' },
       '/users': { title: 'User Management', desc: 'Manage system user accounts and roles.' },
+      '/system-log': { title: 'System Log', desc: 'Record of all administrative actions performed within GeoPermit.' },
       '/profile': { title: 'My Profile', desc: 'Your account details and password.' },
     }
     const exact = map[location.pathname]

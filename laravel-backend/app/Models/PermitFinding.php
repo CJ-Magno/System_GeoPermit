@@ -10,12 +10,14 @@ class PermitFinding extends Model
 
     protected $fillable = [
         'permit_id', 'check_id', 'severity', 'description', 'status',
+        'deadline_date', 'warning_level',
         'reported_by', 'reported_at', 'resolved_by', 'resolved_at', 'resolution_notes',
     ];
 
     protected $casts = [
-        'reported_at' => 'datetime',
-        'resolved_at' => 'datetime',
+        'reported_at'   => 'datetime',
+        'resolved_at'   => 'datetime',
+        'deadline_date' => 'date',
     ];
 
     public function permit()

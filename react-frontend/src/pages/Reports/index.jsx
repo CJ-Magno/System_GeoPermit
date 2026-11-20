@@ -145,7 +145,10 @@ function PreviewModal({ open, onClose, report, loading, onDownload, downloading 
 export default function ReportsPage() {
   const toast = useToast()
   const queryClient = useQueryClient()
-  const [filters, setFilters] = useState({ barangay_id: '', date_from: '', date_to: '' })
+  const [filters, setFilters] = useState({
+    barangay_id: '', date_from: '', date_to: '',
+    building_name: '', building_type_id: '', permit_status_id: '', risk_level: '',
+  })
   const [preview, setPreview] = useState(null)
   const [previewType, setPreviewType] = useState(null)
   const [previewLoading, setPreviewLoading] = useState(false)
@@ -234,12 +237,13 @@ export default function ReportsPage() {
           <h2 className="text-sm font-semibold text-gray-800">Report Filters</h2>
           <span className="text-xs text-gray-400 ml-1">— applied to all report types below</span>
         </div>
-        <div className="px-5 py-4 flex flex-wrap gap-4">
-          <div className="flex-1 min-w-36">
+        <div className="px-5 py-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+          {/* Barangay */}
+          <div>
             <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Barangay</label>
             <div className="relative">
               <select
-                className="w-full pl-3 pr-8 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 appearance-none bg-white"
+                className="w-full pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 appearance-none bg-white"
                 value={filters.barangay_id}
                 onChange={e => setFilters(f => ({ ...f, barangay_id: e.target.value }))}
               >
@@ -249,23 +253,93 @@ export default function ReportsPage() {
               <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
             </div>
           </div>
-          <div className="flex-1 min-w-36">
+          {/* Building Name */}
+          <div>
+            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Building Name</label>
+            <input
+              type="text"
+              placeholder="Search building…"
+              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+              value={filters.building_name}
+              onChange={e => setFilters(f => ({ ...f, building_name: e.target.value }))}
+            />
+          </div>
+          {/* Building Type */}
+          <div>
+            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Building Type</label>
+            <div className="relative">
+              <select
+                className="w-full pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 appearance-none bg-white"
+                value={filters.building_type_id}
+                onChange={e => setFilters(f => ({ ...f, building_type_id: e.target.value }))}
+              >
+                <option value="">All types</option>
+                {lookups?.building_types?.map(t => <option key={t.building_type_id} value={t.building_type_id}>{t.type_name}</option>)}
+              </select>
+              <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+            </div>
+          </div>
+          {/* Permit Status */}
+          <div>
+            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Permit Status</label>
+            <div className="relative">
+              <select
+                className="w-full pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 appearance-none bg-white"
+                value={filters.permit_status_id}
+                onChange={e => setFilters(f => ({ ...f, permit_status_id: e.target.value }))}
+              >
+                <option value="">All statuses</option>
+                {lookups?.permit_statuses?.map(s => <option key={s.permit_status_id} value={s.permit_status_id}>{s.status_name}</option>)}
+              </select>
+              <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+            </div>
+          </div>
+          {/* Hazard Risk Level */}
+          <div>
+            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Hazard Risk Level</label>
+            <div className="relative">
+              <select
+                className="w-full pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 appearance-none bg-white"
+                value={filters.risk_level}
+                onChange={e => setFilters(f => ({ ...f, risk_level: e.target.value }))}
+              >
+                <option value="">All risk levels</option>
+                <option value="High">High</option>
+                <option value="Moderate-to-High">Moderate-to-High</option>
+                <option value="Moderate">Moderate</option>
+                <option value="Low">Low</option>
+              </select>
+              <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+            </div>
+          </div>
+          {/* Date From */}
+          <div>
             <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Date From</label>
             <input
               type="date"
-              className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
               value={filters.date_from}
               onChange={e => setFilters(f => ({ ...f, date_from: e.target.value }))}
             />
           </div>
-          <div className="flex-1 min-w-36">
+          {/* Date To */}
+          <div>
             <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Date To</label>
             <input
               type="date"
-              className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
               value={filters.date_to}
               onChange={e => setFilters(f => ({ ...f, date_to: e.target.value }))}
             />
+          </div>
+          {/* Reset */}
+          <div className="flex items-end">
+            <button
+              onClick={() => setFilters({ barangay_id: '', date_from: '', date_to: '', building_name: '', building_type_id: '', permit_status_id: '', risk_level: '' })}
+              className="w-full py-2 text-xs font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+            >
+              Reset Filters
+            </button>
           </div>
         </div>
       </div>
