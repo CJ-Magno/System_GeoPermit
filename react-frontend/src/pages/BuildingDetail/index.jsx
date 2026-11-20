@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Pencil, MapPin, FileText, TriangleAlert, TreePine, Activity, Building2, Plus, ChevronDown, X } from 'lucide-react'
+import { Pencil, MapPin, FileText, TriangleAlert, TreePine, Activity, Building2, Plus, ChevronDown, X, Trash2 } from 'lucide-react'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import { StatusBadge, RiskBadge } from '../../components/ui/Badge'
@@ -85,6 +85,30 @@ export default function BuildingDetailPage() {
     setSelectedStatusId(String(building.building_status_id ?? ''))
     setStatusModal(true)
   }
+
+  const EMPTY_LANDSCAPE = { feature_name: '', feature_type: '', distance_m: '', assessment_notes: '' }
+  const [landscapeModal, setLandscapeModal] = useState(false)
+  const [landscapeForm, setLandscapeForm] = useState(EMPTY_LANDSCAPE)
+
+  const addLandscapeMutation = useMutation({
+    mutationFn: (data) => buildingService.addLandscapeFeature(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['building', id] })
+      toast({ message: 'Landscape feature added.' })
+      setLandscapeModal(false)
+      setLandscapeForm(EMPTY_LANDSCAPE)
+    },
+    onError: () => toast({ message: 'Failed to add feature.', type: 'error' }),
+  })
+
+  const deleteLandscapeMutation = useMutation({
+    mutationFn: (featureId) => buildingService.deleteLandscapeFeature(id, featureId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['building', id] })
+      toast({ message: 'Feature removed.' })
+    },
+    onError: () => toast({ message: 'Failed to remove feature.', type: 'error' }),
+  })
 
   // Live permits query — always fresh, independent of building cache
   const { data: permitsData, isLoading: permitsLoading } = useQuery({
@@ -260,6 +284,17 @@ export default function BuildingDetailPage() {
 
       {tab === 'landscape' && (
         <Card title="Landscape Features">
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-xs text-gray-500">{building.landscape_features?.length ?? 0} feature{(building.landscape_features?.length ?? 0) !== 1 ? 's' : ''} recorded</p>
+            {canEdit && (
+              <button
+                onClick={() => setLandscapeModal(true)}
+                className="flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline"
+              >
+                <Plus size={12} /> Add Feature
+              </button>
+            )}
+          </div>
           {building.landscape_features?.length ? (
             <div className="space-y-3">
               {building.landscape_features.map(l => (
@@ -267,11 +302,23 @@ export default function BuildingDetailPage() {
                   <div>
                     <div className="text-sm font-semibold text-gray-800">{l.feature_name}</div>
                     <div className="text-xs text-gray-500">{l.feature_type}</div>
-                    {l.assessment_notes && <div className="text-xs text-gray-400 mt-0.5">{l.assessment_notes}</div>}
+                    {l.assessment_notes && <div className="text-xs text-gray-400 mt-0.5 italic">{l.assessment_notes}</div>}
                   </div>
-                  {l.distance_m != null && (
-                    <span className="text-xs font-medium text-gray-600 bg-gray-100 px-2.5 py-1 rounded">{l.distance_m} m</span>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {l.distance_m != null && (
+                      <span className="text-xs font-medium text-gray-600 bg-gray-100 px-2.5 py-1 rounded">{l.distance_m} m</span>
+                    )}
+                    {canEdit && (
+                      <button
+                        onClick={() => deleteLandscapeMutation.mutate(l.assessment_id)}
+                        disabled={deleteLandscapeMutation.isPending}
+                        className="p-1.5 rounded text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors"
+                        title="Remove"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -279,6 +326,14 @@ export default function BuildingDetailPage() {
             <div className="text-center py-8">
               <TreePine size={32} className="text-gray-300 mx-auto mb-2" />
               <p className="text-sm text-gray-400">No landscape features recorded for this building.</p>
+              {canEdit && (
+                <button
+                  onClick={() => setLandscapeModal(true)}
+                  className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-lg text-white bg-blue-700 hover:bg-blue-800 transition-colors"
+                >
+                  <Plus size={14} /> Add Feature
+                </button>
+              )}
             </div>
           )}
         </Card>
@@ -308,6 +363,77 @@ export default function BuildingDetailPage() {
         </Card>
       )}
     </div>
+
+    {/* Add Landscape Feature Modal */}
+    {landscapeModal && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+        <div className="bg-white rounded-xl shadow-xl w-full max-w-md mx-4 p-6">
+          <div className="flex items-center justify-between mb-5">
+            <h3 className="text-sm font-semibold text-gray-800">Add Landscape Feature</h3>
+            <button onClick={() => { setLandscapeModal(false); setLandscapeForm(EMPTY_LANDSCAPE) }} className="p-1 rounded text-gray-400 hover:text-gray-600 hover:bg-gray-100">
+              <X size={15} />
+            </button>
+          </div>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1">Feature Name <span className="text-red-500">*</span></label>
+              <input
+                type="text"
+                value={landscapeForm.feature_name}
+                onChange={e => setLandscapeForm(f => ({ ...f, feature_name: e.target.value }))}
+                placeholder="e.g. Mangrove Forest, River Bank…"
+                className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Feature Type <span className="text-red-500">*</span></label>
+                <input
+                  type="text"
+                  value={landscapeForm.feature_type}
+                  onChange={e => setLandscapeForm(f => ({ ...f, feature_type: e.target.value }))}
+                  placeholder="e.g. Vegetation, Water Body"
+                  className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Distance (m)</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={landscapeForm.distance_m}
+                  onChange={e => setLandscapeForm(f => ({ ...f, distance_m: e.target.value }))}
+                  placeholder="0"
+                  className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1">Assessment Notes</label>
+              <textarea
+                rows={2}
+                value={landscapeForm.assessment_notes}
+                onChange={e => setLandscapeForm(f => ({ ...f, assessment_notes: e.target.value }))}
+                placeholder="Optional remarks…"
+                className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none"
+              />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 mt-6">
+            <button onClick={() => { setLandscapeModal(false); setLandscapeForm(EMPTY_LANDSCAPE) }} className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 font-medium">
+              Cancel
+            </button>
+            <button
+              disabled={!landscapeForm.feature_name.trim() || !landscapeForm.feature_type.trim() || addLandscapeMutation.isPending}
+              onClick={() => addLandscapeMutation.mutate({ ...landscapeForm, distance_m: landscapeForm.distance_m === '' ? null : Number(landscapeForm.distance_m) })}
+              className="px-4 py-2 text-sm rounded-lg bg-blue-700 text-white hover:bg-blue-800 disabled:opacity-50 font-medium"
+            >
+              {addLandscapeMutation.isPending ? 'Saving…' : 'Add Feature'}
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
 
     {/* Change Building Status Modal */}
     {statusModal && (
