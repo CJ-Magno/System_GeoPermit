@@ -459,9 +459,6 @@ export default function LoginPage() {
           </button>
         </div>
 
-        <p className="text-center mt-5 text-xs text-white/45">
-          Demo: admin@geopermit.test · personnel@geopermit.test — password: <strong className="text-white/60">password</strong>
-        </p>
       </div>
 
       {modal === 'forgot' && <ForgotPasswordModal onClose={() => setModal(null)} />}
