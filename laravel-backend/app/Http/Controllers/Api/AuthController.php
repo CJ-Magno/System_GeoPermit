@@ -59,9 +59,11 @@ class AuthController extends Controller
             'email'                 => 'required|email|max:255|unique:users,email',
             'password'              => 'required|string|min:8|confirmed',
             'password_confirmation' => 'required',
+            'role_name'             => ['sometimes', 'string', Rule::in(['MEO Personnel', 'MEO Management', 'System Administrator'])],
         ]);
 
-        $role = Role::where('role_name', 'MEO Personnel')->first();
+        $roleName = $data['role_name'] ?? 'MEO Personnel';
+        $role = Role::where('role_name', $roleName)->first();
 
         User::create([
             'first_name' => $data['first_name'],
