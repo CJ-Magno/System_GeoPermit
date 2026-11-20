@@ -252,6 +252,7 @@ export default function PermitDetailPage() {
   const openFindings = findings.filter(f => f.status === 'Open')
 
   return (
+    <>
     <div className="space-y-4">
       {/* Header card */}
       <Card>
@@ -667,5 +668,6 @@ export default function PermitDetailPage() {
         </div>
       </div>
     )}
+    </>
   )
 }
