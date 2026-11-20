@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, XCircle, Circle, Building2, FileText, ClipboardList, AlertTriangle } from 'lucide-react'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
@@ -81,12 +81,24 @@ function TabBar({ tabs, active, onSelect }) {
 export default function PermitDetailPage() {
   const { id } = useParams()
   const { canEdit } = useAuth()
+  const queryClient = useQueryClient()
   const [tab, setTab] = useState('info')
+  const [resolvingId, setResolvingId] = useState(null)
 
   const { data: permit, isLoading } = useQuery({
     queryKey: ['permit', id],
     queryFn: () => permitService.get(id),
   })
+
+  const handleResolveFinding = async (findingId) => {
+    setResolvingId(findingId)
+    try {
+      await permitService.resolveFinding(findingId)
+      await queryClient.invalidateQueries({ queryKey: ['permit', id] })
+    } finally {
+      setResolvingId(null)
+    }
+  }
 
   const { data: lookups } = useQuery({ queryKey: ['lookups'], queryFn: lookupService.all })
 
@@ -276,7 +288,9 @@ export default function PermitDetailPage() {
                       {f.resolution_notes && <div className="text-xs text-gray-500 mt-1.5 italic border-t border-gray-200 pt-1.5">{f.resolution_notes}</div>}
                     </div>
                     {canEdit && f.status === 'Open' && (
-                      <Button variant="secondary" size="sm" onClick={() => permitService.resolveFinding(f.finding_id)}>Resolve</Button>
+                      <Button variant="secondary" size="sm" disabled={resolvingId === f.finding_id} onClick={() => handleResolveFinding(f.finding_id)}>
+                        {resolvingId === f.finding_id ? 'Resolving…' : 'Resolve'}
+                      </Button>
                     )}
                   </div>
                 </div>

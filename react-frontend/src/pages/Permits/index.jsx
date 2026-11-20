@@ -8,6 +8,7 @@ import { StatusBadge } from '../../components/ui/Badge'
 import Pagination from '../../components/ui/Pagination'
 import { permitService } from '../../services/permits'
 import { lookupService } from '../../services/lookups'
+import { dashboardService } from '../../services/dashboard'
 import { formatDate } from '../../utils/formatters'
 import { useAuth } from '../../context/AuthContext'
 
@@ -35,16 +36,13 @@ export default function PermitsPage() {
     queryFn: () => permitService.list({ search, permit_status: status, building_id: buildingId, page }),
   })
   const { data: lookups }    = useQuery({ queryKey: ['lookups'], queryFn: lookupService.all })
-  const { data: allPermits, isLoading: statsLoading } = useQuery({
-    queryKey: ['permits', { page: 1 }],
-    queryFn: () => permitService.list({ page: 1 }),
-  })
+  const { data: stats, isLoading: statsLoading } = useQuery({ queryKey: ['dashboard-stats'], queryFn: dashboardService.stats })
 
-  const all       = allPermits?.data || []
-  const compliant = all.filter(p => p.permit_status === 'Compliant').length
-  const forReview = all.filter(p => ['For review','For Review','Needs review','Needs Review'].includes(p.permit_status)).length
-  const incomplete= all.filter(p => p.permit_status === 'Incomplete').length
-  const noRecord  = all.filter(p => ['No permit record','No Permit Record'].includes(p.permit_status)).length
+  const byStatus  = stats?.permits_by_status || {}
+  const compliant = statsLoading ? null : (byStatus['Compliant'] || 0)
+  const forReview = statsLoading ? null : ((byStatus['For Review'] || 0) + (byStatus['For review'] || 0) + (byStatus['Needs Review'] || 0))
+  const incomplete= statsLoading ? null : (byStatus['Incomplete'] || 0)
+  const noRecord  = statsLoading ? null : ((byStatus['No permit record'] || 0) + (byStatus['No Permit Record'] || 0))
   const total     = data?.meta?.total ?? null
 
   const columns = [

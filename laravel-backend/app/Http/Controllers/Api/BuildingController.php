@@ -102,6 +102,7 @@ class BuildingController extends Controller
             'barangay', 'buildingType', 'buildingStatus',
             'hazardAssessments.hazardType', 'landscapeFeatures',
             'permits.permitType', 'permits.permitStatus',
+            'activityLogs.user',
         ])->find($id);
 
         if (! $building) {
