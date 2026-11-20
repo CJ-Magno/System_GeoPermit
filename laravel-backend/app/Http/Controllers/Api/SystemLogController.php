@@ -23,14 +23,17 @@ class SystemLogController extends Controller
             ->paginate($perPage);
 
         $actionLabels = [
-            'created'      => 'Added New Building',
-            'updated'      => 'Updated Building Info',
-            'deleted'      => 'Deleted Building',
-            'auth_login'   => 'User Login',
-            'auth_logout'  => 'User Logout',
-            'permit_added' => 'Added Permit Record',
-            'permit_updated' => 'Updated Permit Record',
-            'doc_updated'  => 'Updated Document Status',
+            'created'          => 'Added New Building',
+            'updated'          => 'Updated Building Info',
+            'deleted'          => 'Deleted Building',
+            'auth_login'       => 'User Login',
+            'auth_logout'      => 'User Logout',
+            'permit_added'     => 'Added Permit Record',
+            'permit_updated'   => 'Updated Permit Record',
+            'doc_updated'      => 'Updated Document Status',
+            'finding_added'    => 'Finding Recorded',
+            'finding_updated'  => 'Finding Updated',
+            'finding_resolved' => 'Finding Resolved',
         ];
 
         return $this->success([

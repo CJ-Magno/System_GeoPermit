@@ -292,6 +292,12 @@ class PermitController extends Controller
             'reported_at' => now(),
         ]));
 
+        BuildingActivityLog::write($request->user()->user_id, 'finding_added', [
+            'building_id' => $permit->building_id,
+            'entity_type' => 'finding',
+            'description' => ($data['severity'] ?? 'Finding') . ': ' . \Illuminate\Support\Str::limit($data['description'], 60),
+        ]);
+
         return $this->created($finding, 'Finding recorded.');
     }
 
@@ -321,11 +327,18 @@ class PermitController extends Controller
             return $this->notFound('Finding not found.');
         }
 
+        $finding->load('permit');
         $finding->update([
             'status'           => 'Resolved',
             'resolved_by'      => $request->user()->user_id,
             'resolved_at'      => now(),
             'resolution_notes' => $request->input('resolution_notes'),
+        ]);
+
+        BuildingActivityLog::write($request->user()->user_id, 'finding_resolved', [
+            'building_id' => $finding->permit?->building_id,
+            'entity_type' => 'finding',
+            'description' => 'Finding resolved: ' . \Illuminate\Support\Str::limit($finding->description, 60),
         ]);
 
         return $this->success($finding, 'Finding resolved.');
