@@ -57,6 +57,8 @@ class BuildingController extends Controller
     public function store(StoreBuildingRequest $request): JsonResponse
     {
         $data = $request->validated();
+        $documentIds = $data['documents'] ?? [];
+        unset($data['documents']);
 
         if (empty($data['building_code'])) {
             do {
@@ -68,6 +70,19 @@ class BuildingController extends Controller
             $data,
             ['created_by' => $request->user()->user_id]
         ));
+
+        if ($documentIds) {
+            $now = now();
+            $building->documents()->createMany(
+                array_map(fn ($id) => [
+                    'document_type_id'    => $id,
+                    'verification_status' => 'On File',
+                    'date_submitted'      => $now,
+                    'uploaded_by'         => $request->user()->user_id,
+                    'uploaded_at'         => $now,
+                ], $documentIds)
+            );
+        }
 
         $building->load(['barangay', 'buildingType', 'buildingStatus']);
 

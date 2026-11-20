@@ -17,6 +17,8 @@ const NAV_ITEMS = [
   { to: '/reports', label: 'Reports', icon: BarChart2 },
 ]
 
+const SIDEBAR_BG = '#111827'
+
 function LogoutModal({ open, onClose }) {
   const { logout } = useAuth()
   const navigate = useNavigate()
@@ -36,16 +38,16 @@ function LogoutModal({ open, onClose }) {
   return (
     <Modal open={open} onClose={loading ? () => {} : onClose} title="Confirm Logout" size="sm">
       <div className="flex items-start gap-3">
-        <div className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center flex-shrink-0">
-          <LogOut size={18} className="text-red-600" />
+        <div className="w-9 h-9 rounded-lg bg-red-50 flex items-center justify-center flex-shrink-0">
+          <LogOut size={16} className="text-red-600" />
         </div>
-        <p className="text-sm text-gray-600 pt-2">Are you sure you want to log out of GeoPermit?</p>
+        <p className="text-sm text-gray-600 pt-1.5">Are you sure you want to log out of GeoPermit?</p>
       </div>
       <div className="flex justify-end gap-2 mt-6">
-        <button onClick={onClose} disabled={loading} className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+        <button onClick={onClose} disabled={loading} className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-50 font-medium">
           Cancel
         </button>
-        <button onClick={handleConfirm} disabled={loading} className="px-4 py-2 text-sm rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-50">
+        <button onClick={handleConfirm} disabled={loading} className="px-4 py-2 text-sm rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 font-medium">
           {loading ? 'Logging out…' : 'Log out'}
         </button>
       </div>
@@ -60,20 +62,29 @@ function NavItem({ to, label, icon: Icon, end, onClick }) {
       end={end}
       onClick={onClick}
       className={({ isActive }) =>
-        `flex items-center gap-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
-          isActive ? 'text-white' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+        `flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors ${
+          isActive
+            ? 'bg-white/10 text-white font-medium'
+            : 'text-gray-400 hover:text-gray-200 hover:bg-white/5 font-normal'
         }`
       }
-      style={({ isActive }) => ({
-        paddingLeft: 10,
-        paddingRight: 12,
-        backgroundColor: isActive ? 'rgba(25,118,165,0.28)' : undefined,
-        borderLeft: `3px solid ${isActive ? '#1976A5' : 'transparent'}`,
-      })}
     >
-      <Icon size={17} className="flex-shrink-0" />
-      <span className="truncate">{label}</span>
+      {({ isActive }) => (
+        <>
+          <Icon size={16} className="flex-shrink-0" />
+          <span className="truncate">{label}</span>
+          {isActive && <span className="ml-auto w-1 h-4 rounded-sm bg-blue-400 flex-shrink-0" />}
+        </>
+      )}
     </NavLink>
+  )
+}
+
+function SectionLabel({ children }) {
+  return (
+    <div className="px-3 pt-5 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-gray-500">
+      {children}
+    </div>
   )
 }
 
@@ -81,59 +92,55 @@ function Sidebar({ onClose, onLogout }) {
   const { user, isAdmin } = useAuth()
 
   return (
-    <aside className="flex flex-col w-56 h-full" style={{ backgroundColor: '#123B5D' }}>
+    <aside className="flex flex-col w-56 h-full" style={{ backgroundColor: SIDEBAR_BG }}>
       {/* Logo */}
-      <div className="flex items-center gap-3 px-4 py-5" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
-        <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+      <div className="flex items-center gap-3 px-4 py-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+        <div className="w-7 h-7 rounded-md bg-blue-700 flex items-center justify-center text-white font-semibold text-xs flex-shrink-0">
           G
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-white font-bold text-sm leading-tight">GeoPermit</div>
-          <div className="text-[10px] uppercase tracking-widest leading-tight text-blue-400">
+          <div className="text-white font-semibold text-sm leading-tight">GeoPermit</div>
+          <div className="text-[10px] uppercase tracking-widest leading-tight text-gray-500">
             Bongabong, Or. Mindoro
           </div>
         </div>
         {onClose && (
-          <button onClick={onClose} className="text-slate-500 hover:text-white transition-colors lg:hidden">
-            <X size={18} />
+          <button onClick={onClose} className="text-gray-500 hover:text-white transition-colors lg:hidden">
+            <X size={17} />
           </button>
         )}
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-        <div className="text-[10px] font-semibold uppercase tracking-widest text-slate-600 px-2 mb-2">
-          Main Menu
-        </div>
+      <nav className="flex-1 px-2 py-2 overflow-y-auto">
+        <SectionLabel>Main Menu</SectionLabel>
         {NAV_ITEMS.map(({ to, label, icon }) => (
           <NavItem key={to} to={to} label={label} icon={icon} end={to === '/'} onClick={onClose} />
         ))}
 
         {isAdmin && (
           <>
-            <div className="text-[10px] font-semibold uppercase tracking-widest text-slate-600 px-2 mb-2 mt-5">
-              Administration
-            </div>
+            <SectionLabel>Administration</SectionLabel>
             <NavItem to="/users" label="User Management" icon={Users} onClick={onClose} />
           </>
         )}
       </nav>
 
       {/* User area */}
-      <div className="p-3" style={{ borderTop: '1px solid rgba(255,255,255,0.07)' }}>
-        <div className="text-[9px] font-semibold uppercase tracking-widest text-slate-600 px-2 pb-2">
+      <div className="p-3" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+        <div className="text-[9px] font-semibold uppercase tracking-widest text-gray-600 px-2 pb-2">
           Municipal Engineering Office
         </div>
-        <div className="flex items-center gap-2.5 px-2 py-2 rounded-lg" style={{ backgroundColor: 'rgba(255,255,255,0.05)' }}>
-          <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
+        <div className="flex items-center gap-2.5 px-2 py-2 rounded-md" style={{ backgroundColor: 'rgba(255,255,255,0.04)' }}>
+          <div className="w-7 h-7 rounded-md bg-blue-600 flex items-center justify-center text-white text-[11px] font-semibold flex-shrink-0">
             {initials(`${user?.first_name} ${user?.last_name}`)}
           </div>
           <div className="flex-1 min-w-0">
             <div className="text-white text-xs font-medium truncate">{user?.first_name} {user?.last_name}</div>
-            <div className="text-blue-400 text-[10px] truncate">{user?.role_name}</div>
+            <div className="text-gray-500 text-[10px] truncate">{user?.role_name}</div>
           </div>
-          <button onClick={onLogout} className="text-slate-500 hover:text-white transition-colors flex-shrink-0" title="Log out">
-            <LogOut size={15} />
+          <button onClick={onLogout} className="text-gray-500 hover:text-white transition-colors flex-shrink-0" title="Log out">
+            <LogOut size={14} />
           </button>
         </div>
       </div>
@@ -172,10 +179,10 @@ function PageHeader({ onLogout }) {
   const { title, desc } = pageInfo()
 
   return (
-    <header className="bg-white border-b border-gray-200 px-6 py-3.5 flex-shrink-0" style={{ background: 'linear-gradient(to right, #ffffff, #F8FAFC)' }}>
+    <header className="bg-white border-b border-gray-200 px-6 py-3 flex-shrink-0">
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold text-[#263746] leading-tight">{title}</h1>
+          <h1 className="text-lg font-semibold text-gray-900 leading-tight">{title}</h1>
           {desc && <p className="text-xs text-gray-500 mt-0.5">{desc}</p>}
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
@@ -183,33 +190,33 @@ function PageHeader({ onLogout }) {
           <div className="relative">
             <button
               onClick={() => setMenuOpen(!menuOpen)}
-              className="flex items-center gap-2 pl-2 pr-2.5 py-1.5 hover:bg-gray-100 rounded-lg transition-colors"
+              className="flex items-center gap-2 pl-2 pr-2 py-1.5 hover:bg-gray-100 rounded-lg transition-colors"
             >
-              <div className="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+              <div className="w-7 h-7 rounded-md bg-blue-700 flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
                 {initials(`${user?.first_name} ${user?.last_name}`)}
               </div>
               <div className="hidden sm:block text-left min-w-0">
                 <div className="text-xs font-medium text-gray-800 leading-tight truncate max-w-24">{user?.first_name}</div>
-                <div className="text-[10px] text-gray-500 leading-tight">{user?.role_name}</div>
+                <div className="text-[10px] text-gray-400 leading-tight">{user?.role_name}</div>
               </div>
-              <ChevronDown size={13} className="text-gray-400" />
+              <ChevronDown size={12} className="text-gray-400" />
             </button>
             {menuOpen && (
-              <div className="absolute right-0 mt-1 w-52 bg-white border border-gray-200 rounded-xl shadow-lg z-50 py-1">
+              <div className="absolute right-0 mt-1 w-52 bg-white border border-gray-200 rounded-lg shadow-lg z-50 py-1">
                 <div className="px-4 py-2.5 border-b border-gray-100">
                   <div className="text-xs font-semibold text-gray-800">{user?.first_name} {user?.last_name}</div>
-                  <div className="text-[10px] text-gray-500">{user?.role_name}</div>
+                  <div className="text-[10px] text-gray-400">{user?.role_name}</div>
                 </div>
                 <button
                   onClick={() => { navigate('/profile'); setMenuOpen(false) }}
-                  className="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                  className="flex items-center gap-2.5 w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
                 >
                   <User size={14} /> My Profile
                 </button>
                 <hr className="my-1 border-gray-100" />
                 <button
                   onClick={() => { setMenuOpen(false); onLogout() }}
-                  className="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                  className="flex items-center gap-2.5 w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
                 >
                   <LogOut size={14} /> Log Out
                 </button>
@@ -250,16 +257,16 @@ export default function AppLayout() {
 
       <div className="flex-1 flex flex-col overflow-hidden min-w-0">
         {/* Mobile top bar */}
-        <div className="flex items-center px-4 py-3 border-b border-gray-200 lg:hidden" style={{ backgroundColor: '#123B5D' }}>
-          <button onClick={() => setSidebarOpen(true)} className="p-2 text-white/60 hover:text-white">
-            <Menu size={20} />
+        <div className="flex items-center px-4 py-3 border-b border-gray-200 lg:hidden" style={{ backgroundColor: SIDEBAR_BG }}>
+          <button onClick={() => setSidebarOpen(true)} className="p-1.5 text-gray-400 hover:text-white">
+            <Menu size={19} />
           </button>
-          <span className="ml-2 font-bold text-white text-sm">GeoPermit</span>
+          <span className="ml-2 font-semibold text-white text-sm">GeoPermit</span>
         </div>
 
         <PageHeader onLogout={openLogout} />
 
-        <main className="flex-1 overflow-y-auto p-6 bg-[#F4F7FA] isolate">
+        <main className="flex-1 overflow-y-auto p-6 bg-gray-50 isolate">
           <Suspense fallback={null}>
             <Outlet />
           </Suspense>

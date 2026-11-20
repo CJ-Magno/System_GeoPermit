@@ -15,7 +15,7 @@ function ModalOverlay({ children, onClose }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
+      <div className="relative w-full max-w-sm bg-white rounded-xl shadow-xl p-6 max-h-[90vh] overflow-y-auto">
         {children}
       </div>
     </div>
@@ -49,8 +49,8 @@ function ForgotPasswordModal({ onClose }) {
     <ModalOverlay onClose={onClose}>
       <div className="flex items-start justify-between mb-5">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center flex-shrink-0">
-            <KeyRound size={18} className="text-blue-600" />
+          <div className="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center flex-shrink-0">
+            <KeyRound size={16} className="text-blue-700" />
           </div>
           <div>
             <h3 className="text-base font-bold text-[#0F172A]">Forgot Password?</h3>
@@ -73,7 +73,7 @@ function ForgotPasswordModal({ onClose }) {
           </p>
           <button
             onClick={onClose}
-            className="mt-5 w-full py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition-colors"
+            className="mt-5 w-full py-2.5 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors"
           >
             Back to Login
           </button>
@@ -84,7 +84,7 @@ function ForgotPasswordModal({ onClose }) {
             Enter your registered email address. If the account exists, your system administrator will be notified to reset your password.
           </p>
           {err && (
-            <div className="flex items-center gap-2 text-xs text-red-600 bg-red-50 border border-red-100 px-3 py-2 rounded-xl">
+            <div className="flex items-center gap-2 text-xs text-red-600 bg-red-50 border border-red-200 px-3 py-2 rounded-lg">
               <AlertCircle size={13} className="flex-shrink-0" />{err}
             </div>
           )}
@@ -97,13 +97,13 @@ function ForgotPasswordModal({ onClose }) {
               required
               placeholder="your@email.com"
               autoFocus
-              className="w-full pl-9 pr-3 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full pl-9 pr-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
           <button
             type="submit"
             disabled={loading || !email}
-            className="w-full py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700 disabled:opacity-50 transition-colors"
+            className="w-full py-2.5 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 disabled:opacity-50 transition-colors"
           >
             {loading ? 'Sending…' : 'Send Reset Request'}
           </button>
@@ -155,8 +155,8 @@ function CreateAccountModal({ onClose }) {
     <ModalOverlay onClose={onClose}>
       <div className="flex items-start justify-between mb-5">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center flex-shrink-0">
-            <UserPlus size={18} className="text-emerald-600" />
+          <div className="w-9 h-9 rounded-lg bg-green-50 flex items-center justify-center flex-shrink-0">
+            <UserPlus size={16} className="text-green-700" />
           </div>
           <div>
             <h3 className="text-base font-bold text-[#0F172A]">Create Account</h3>
@@ -179,7 +179,7 @@ function CreateAccountModal({ onClose }) {
           </p>
           <button
             onClick={onClose}
-            className="mt-5 w-full py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition-colors"
+            className="mt-5 w-full py-2.5 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors"
           >
             Back to Login
           </button>
@@ -187,7 +187,7 @@ function CreateAccountModal({ onClose }) {
       ) : (
         <form onSubmit={handleSubmit} className="space-y-3">
           {errors._global && (
-            <div className="flex items-center gap-2 text-xs text-red-600 bg-red-50 border border-red-100 px-3 py-2 rounded-xl">
+            <div className="flex items-center gap-2 text-xs text-red-600 bg-red-50 border border-red-200 px-3 py-2 rounded-lg">
               <AlertCircle size={13} className="flex-shrink-0" />{errors._global}
             </div>
           )}
@@ -201,7 +201,7 @@ function CreateAccountModal({ onClose }) {
                 onChange={e => set('first_name', e.target.value)}
                 required
                 placeholder="Juan"
-                className={`w-full px-3 py-2.5 text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${errors.first_name ? 'border-red-300' : 'border-gray-200'}`}
+                className={`w-full px-3 py-2.5 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${errors.first_name ? 'border-red-300' : 'border-gray-200'}`}
               />
               {errors.first_name && <p className="text-[10px] text-red-500 mt-0.5">{Array.isArray(errors.first_name) ? errors.first_name[0] : errors.first_name}</p>}
             </div>
@@ -213,7 +213,7 @@ function CreateAccountModal({ onClose }) {
                 onChange={e => set('last_name', e.target.value)}
                 required
                 placeholder="Dela Cruz"
-                className={`w-full px-3 py-2.5 text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${errors.last_name ? 'border-red-300' : 'border-gray-200'}`}
+                className={`w-full px-3 py-2.5 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${errors.last_name ? 'border-red-300' : 'border-gray-200'}`}
               />
               {errors.last_name && <p className="text-[10px] text-red-500 mt-0.5">{Array.isArray(errors.last_name) ? errors.last_name[0] : errors.last_name}</p>}
             </div>
@@ -229,7 +229,7 @@ function CreateAccountModal({ onClose }) {
                 onChange={e => set('email', e.target.value)}
                 required
                 placeholder="you@example.com"
-                className={`w-full pl-9 pr-3 py-2.5 text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${errors.email ? 'border-red-300' : 'border-gray-200'}`}
+                className={`w-full pl-9 pr-3 py-2.5 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${errors.email ? 'border-red-300' : 'border-gray-200'}`}
               />
             </div>
             {errors.email && <p className="text-[10px] text-red-500 mt-0.5">{Array.isArray(errors.email) ? errors.email[0] : errors.email}</p>}
@@ -245,7 +245,7 @@ function CreateAccountModal({ onClose }) {
                 required
                 minLength={8}
                 placeholder="At least 8 characters"
-                className={`w-full px-3 pr-10 py-2.5 text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${errors.password ? 'border-red-300' : 'border-gray-200'}`}
+                className={`w-full px-3 pr-10 py-2.5 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${errors.password ? 'border-red-300' : 'border-gray-200'}`}
               />
               <button type="button" onClick={() => setShowPw(s => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600" tabIndex={-1}>
                 {showPw ? <EyeOff size={14} /> : <Eye size={14} />}
@@ -262,12 +262,12 @@ function CreateAccountModal({ onClose }) {
               onChange={e => set('password_confirmation', e.target.value)}
               required
               placeholder="Re-enter password"
-              className={`w-full px-3 py-2.5 text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${errors.password_confirmation ? 'border-red-300' : 'border-gray-200'}`}
+              className={`w-full px-3 py-2.5 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${errors.password_confirmation ? 'border-red-300' : 'border-gray-200'}`}
             />
             {errors.password_confirmation && <p className="text-[10px] text-red-500 mt-0.5">{errors.password_confirmation}</p>}
           </div>
 
-          <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5">
+          <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5">
             <AlertCircle size={13} className="text-amber-600 flex-shrink-0 mt-0.5" />
             <p className="text-xs text-amber-700 leading-relaxed">New accounts are assigned the <strong>MEO Personnel</strong> role and require activation by a System Administrator before you can sign in.</p>
           </div>
@@ -275,7 +275,7 @@ function CreateAccountModal({ onClose }) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 text-sm font-semibold text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+            className="w-full py-2.5 text-sm font-medium text-white bg-green-700 rounded-lg hover:bg-green-800 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
           >
             {loading ? 'Creating Account…' : (<><UserPlus size={15} /> Create Account</>)}
           </button>
@@ -333,7 +333,7 @@ export default function LoginPage() {
       <div className="relative w-full max-w-sm">
         {/* Branding */}
         <div className="text-center mb-8">
-          <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-white font-bold text-2xl mx-auto mb-3 shadow-xl" style={{ background: 'linear-gradient(135deg,#123B5D,#1976A5)' }}>
+          <div className="w-12 h-12 rounded-xl flex items-center justify-center text-white font-bold text-xl mx-auto mb-3 bg-blue-700">
             G
           </div>
           <h1 className="text-2xl font-bold text-white">GeoPermit</h1>
@@ -342,14 +342,14 @@ export default function LoginPage() {
         </div>
 
         {/* Login card — shake class added on error */}
-        <div className={`bg-white rounded-2xl shadow-2xl p-6 ${shaking ? 'shake' : ''}`}>
-          <h2 className="text-base font-bold text-[#263746] mb-5">Sign in to your account</h2>
+        <div className={`bg-white rounded-xl shadow-lg border border-white/20 p-6 ${shaking ? 'shake' : ''}`}>
+          <h2 className="text-base font-semibold text-gray-900 mb-5">Sign in to your account</h2>
 
           {/* Error — CSS grid rows trick: collapses to true zero height, no layout shift */}
           <div style={{ display: 'grid', gridTemplateRows: error ? '1fr' : '0fr', transition: 'grid-template-rows 0.25s ease' }}>
             <div style={{ overflow: 'hidden' }}>
               <div style={{ paddingBottom: '16px' }}>
-                <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-red-50 border border-red-200 text-sm text-red-600">
+                <div className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-red-50 border border-red-200 text-sm text-red-600">
                   <AlertCircle size={14} className="flex-shrink-0" />
                   <span>{error}</span>
                 </div>
@@ -362,7 +362,7 @@ export default function LoginPage() {
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1.5">Email address</label>
               <div className="relative">
-                <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                <Mail size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                 <input
                   type="email"
                   value={email}
@@ -370,7 +370,7 @@ export default function LoginPage() {
                   required
                   placeholder="you@example.com"
                   autoComplete="email"
-                  className={`w-full pl-9 pr-3 py-2.5 text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors ${error ? 'border-red-300 bg-red-50/40' : 'border-gray-200'}`}
+                  className={`w-full pl-9 pr-3 py-2.5 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors ${error ? 'border-red-300 bg-red-50/40' : 'border-gray-200'}`}
                 />
               </div>
             </div>
@@ -382,13 +382,13 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setModal('forgot')}
-                  className="text-xs text-blue-600 hover:text-blue-700 hover:underline font-medium"
+                  className="text-xs text-blue-700 hover:text-blue-800 hover:underline font-medium"
                 >
                   Forgot password?
                 </button>
               </div>
               <div className="relative">
-                <Lock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                <Lock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                 <input
                   ref={passwordRef}
                   type={showPw ? 'text' : 'password'}
@@ -397,7 +397,7 @@ export default function LoginPage() {
                   required
                   placeholder="••••••••"
                   autoComplete="current-password"
-                  className={`w-full pl-9 pr-10 py-2.5 text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors ${error ? 'border-red-300 bg-red-50/40' : 'border-gray-200'}`}
+                  className={`w-full pl-9 pr-10 py-2.5 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors ${error ? 'border-red-300 bg-red-50/40' : 'border-gray-200'}`}
                 />
                 <button
                   type="button"
@@ -406,7 +406,7 @@ export default function LoginPage() {
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
                   aria-label={showPw ? 'Hide password' : 'Show password'}
                 >
-                  {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
+                  {showPw ? <EyeOff size={14} /> : <Eye size={14} />}
                 </button>
               </div>
             </div>
@@ -414,10 +414,9 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 text-sm font-semibold text-white rounded-xl disabled:opacity-60 transition-all flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.98]"
-              style={{ background: 'linear-gradient(135deg,#123B5D,#1976A5)', boxShadow: '0 4px 14px rgba(18,59,93,0.45)' }}
+              className="w-full py-2.5 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 disabled:opacity-60 transition-colors flex items-center justify-center gap-2"
             >
-              {loading ? 'Signing in…' : (<>Sign In <ArrowRight size={15} /></>)}
+              {loading ? 'Signing in…' : (<>Sign In <ArrowRight size={14} /></>)}
             </button>
           </form>
 
@@ -434,9 +433,9 @@ export default function LoginPage() {
           <button
             type="button"
             onClick={() => setModal('register')}
-            className="w-full py-2.5 text-sm font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl hover:bg-emerald-100 transition-colors flex items-center justify-center gap-2"
+            className="w-full py-2.5 text-sm font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 transition-colors flex items-center justify-center gap-2"
           >
-            <UserPlus size={15} /> Create Account
+            <UserPlus size={14} /> Create Account
           </button>
         </div>
 

@@ -1,34 +1,30 @@
 import { StatCardSkeleton } from './Skeleton'
 
-const GRADIENTS = {
-  blue:    'linear-gradient(135deg, #123B5D 0%, #1976A5 100%)',
-  emerald: 'linear-gradient(135deg, #2C9C85 0%, #1D8A74 100%)',
-  amber:   'linear-gradient(135deg, #D97706 0%, #B45309 100%)',
-  red:     'linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)',
-}
-
-const SHADOWS = {
-  blue:    '0 8px 24px rgba(18,59,93,0.35)',
-  emerald: '0 8px 24px rgba(44,156,133,0.35)',
-  amber:   '0 8px 24px rgba(217,119,6,0.35)',
-  red:     '0 8px 24px rgba(220,38,38,0.35)',
+const ACCENTS = {
+  blue:    { bar: '#1d4ed8', iconBg: '#EFF6FF', iconColor: '#1D4ED8' },
+  emerald: { bar: '#059669', iconBg: '#ECFDF5', iconColor: '#065F46' },
+  amber:   { bar: '#D97706', iconBg: '#FFFBEB', iconColor: '#92400E' },
+  red:     { bar: '#DC2626', iconBg: '#FEF2F2', iconColor: '#991B1B' },
 }
 
 export default function StatCard({ title, value, subtitle, icon: Icon, color = 'blue', loading = false }) {
   if (loading) return <StatCardSkeleton />
+  const accent = ACCENTS[color] || ACCENTS.blue
   return (
     <div
-      className="relative overflow-hidden rounded-2xl p-5 text-white"
-      style={{ background: GRADIENTS[color] || GRADIENTS.blue, boxShadow: SHADOWS[color] || SHADOWS.blue }}
+      className="bg-white rounded-lg border border-gray-200 p-5 flex items-start gap-4"
+      style={{ borderTop: `3px solid ${accent.bar}` }}
     >
-      {/* large ghost icon */}
-      <div className="absolute -right-4 -bottom-4 opacity-[0.12] pointer-events-none">
-        <Icon size={96} strokeWidth={1.5} />
+      <div
+        className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
+        style={{ backgroundColor: accent.iconBg }}
+      >
+        <Icon size={18} style={{ color: accent.iconColor }} />
       </div>
-      <div className="relative">
-        <div className="text-[2.5rem] font-extrabold leading-none tracking-tight">{value}</div>
-        <div className="text-sm font-semibold mt-2 leading-snug">{title}</div>
-        {subtitle && <div className="text-xs mt-0.5 opacity-70 leading-tight">{subtitle}</div>}
+      <div className="min-w-0">
+        <div className="text-2xl font-bold text-gray-900 leading-none tabular-nums">{value}</div>
+        <div className="text-sm font-medium text-gray-700 mt-1.5 leading-snug">{title}</div>
+        {subtitle && <div className="text-xs text-gray-400 mt-0.5 leading-tight">{subtitle}</div>}
       </div>
     </div>
   )
