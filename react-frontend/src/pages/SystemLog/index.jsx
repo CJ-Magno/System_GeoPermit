@@ -15,7 +15,10 @@ const ACTION_COLORS = {
   auth_logout:    { bg: '#F3F4F6', text: '#6B7280', label: 'Signed Out' },
   permit_added:   { bg: '#E0E7FF', text: '#3730A3', label: 'Permit Added' },
   permit_updated: { bg: '#EDE9FE', text: '#5B21B6', label: 'Permit Updated' },
-  doc_updated:    { bg: '#FEF3C7', text: '#92400E', label: 'Document Updated' },
+  doc_updated:     { bg: '#FEF3C7', text: '#92400E', label: 'Document Updated' },
+  finding_added:   { bg: '#FEE2E2', text: '#991B1B', label: 'Finding Added' },
+  finding_updated: { bg: '#FEE2E2', text: '#991B1B', label: 'Finding Updated' },
+  finding_resolved:{ bg: '#D1FAE5', text: '#065F46', label: 'Finding Resolved' },
 }
 
 function ActionBadge({ action, label }) {
@@ -129,6 +132,9 @@ export default function SystemLogPage() {
               <option value="deleted">Building Deleted</option>
               <option value="permit_added">Permit Added</option>
               <option value="permit_updated">Permit Updated</option>
+              <option value="doc_updated">Document Updated</option>
+              <option value="finding_added">Finding Added</option>
+              <option value="finding_resolved">Finding Resolved</option>
               <option value="auth_login">User Login</option>
               <option value="auth_logout">User Logout</option>
             </select>
