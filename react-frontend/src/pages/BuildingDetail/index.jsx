@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Pencil, MapPin, FileText, TriangleAlert, TreePine, Activity, Building2 } from 'lucide-react'
+import { Pencil, MapPin, FileText, TriangleAlert, TreePine, Activity, Building2, Plus } from 'lucide-react'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import { StatusBadge, RiskBadge } from '../../components/ui/Badge'
 import { DetailSkeleton } from '../../components/ui/Skeleton'
 import { formatDate, formatDateTime } from '../../utils/formatters'
 import { buildingService } from '../../services/buildings'
+import { permitService } from '../../services/permits'
 import { useAuth } from '../../context/AuthContext'
 import BaseMap from '../../components/map/BaseMap'
 import BuildingMarker from '../../components/map/BuildingMarker'
@@ -60,6 +61,14 @@ export default function BuildingDetailPage() {
     queryKey: ['building', id],
     queryFn: () => buildingService.get(id),
   })
+
+  // Live permits query — always fresh, independent of building cache
+  const { data: permitsData, isLoading: permitsLoading } = useQuery({
+    queryKey: ['permits', { buildingId: id }],
+    queryFn: () => permitService.list({ building_id: id }),
+    enabled: tab === 'permits',
+  })
+  const permits = permitsData?.data || []
 
   if (isLoading) return <DetailSkeleton tabs={6} fields={12} action={canEdit} />
   if (!building) return <div className="text-center py-16 text-gray-400">Building not found.</div>
@@ -143,9 +152,26 @@ export default function BuildingDetailPage() {
 
       {tab === 'permits' && (
         <Card title="Linked Permits">
-          {building.permits?.length ? (
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-xs text-gray-500">
+              {permitsLoading ? 'Loading…' : `${permits.length} permit record${permits.length !== 1 ? 's' : ''} on file`}
+            </p>
+            {canEdit && (
+              <Link
+                to={`/permits/new?building_id=${id}`}
+                className="flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline"
+              >
+                <Plus size={12} /> Add Permit
+              </Link>
+            )}
+          </div>
+          {permitsLoading ? (
             <div className="space-y-2">
-              {building.permits.map(p => (
+              {[1,2,3].map(i => <div key={i} className="h-14 rounded-lg bg-gray-100 animate-pulse" />)}
+            </div>
+          ) : permits.length ? (
+            <div className="space-y-2">
+              {permits.map(p => (
                 <div key={p.permit_id} className="flex items-center justify-between p-3.5 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
                   <div>
                     <Link to={`/permits/${p.permit_id}`} className="text-sm font-medium text-blue-700 hover:underline">{p.permit_number}</Link>
@@ -159,6 +185,14 @@ export default function BuildingDetailPage() {
             <div className="text-center py-8">
               <FileText size={32} className="text-gray-300 mx-auto mb-2" />
               <p className="text-sm text-gray-400">No permit records linked to this building.</p>
+              {canEdit && (
+                <Link
+                  to={`/permits/new?building_id=${id}`}
+                  className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-lg text-white bg-blue-700 hover:bg-blue-800 transition-colors"
+                >
+                  <Plus size={14} /> Add Permit
+                </Link>
+              )}
             </div>
           )}
         </Card>
