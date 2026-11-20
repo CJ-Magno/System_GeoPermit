@@ -159,6 +159,8 @@ export default function PermitDetailPage() {
       permitService.updateDocumentStatus(id, { document_type_id, verification_status }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['permit', id] })
+      queryClient.invalidateQueries({ queryKey: ['permits'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] })
       toast({ message: 'Document status updated.' })
       setSavingDocTypeId(null)
     },

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StorePermitRequest;
 use App\Http\Requests\UpdatePermitRequest;
 use App\Http\Resources\PermitResource;
+use App\Models\DocumentType;
 use App\Models\Permit;
 use App\Models\PermitDocument;
 use App\Models\PermitStatus;
@@ -171,7 +172,46 @@ class PermitController extends Controller
             ]
         );
 
+        $this->syncPermitStatus($permit);
+
         return $this->success($doc, 'Document status updated.');
+    }
+
+    private function syncPermitStatus(Permit $permit): void
+    {
+        // Never override terminal statuses set by MEO staff
+        $lockedStatuses = ['Expired', 'Revoked', 'No permit record'];
+        if (in_array($permit->permitStatus?->status_name, $lockedStatuses)) {
+            return;
+        }
+
+        $requiredTotal = DocumentType::where('is_required', true)->count();
+
+        if ($requiredTotal === 0) {
+            return;
+        }
+
+        $onFileCount = PermitDocument::where('permit_id', $permit->permit_id)
+            ->where('verification_status', 'On File')
+            ->whereHas('documentType', fn ($q) => $q->where('is_required', true))
+            ->count();
+
+        $anySubmitted = PermitDocument::where('permit_id', $permit->permit_id)
+            ->whereHas('documentType', fn ($q) => $q->where('is_required', true))
+            ->count();
+
+        if ($onFileCount >= $requiredTotal) {
+            $targetStatus = 'Compliant';
+        } elseif ($anySubmitted > 0) {
+            $targetStatus = 'For review';
+        } else {
+            $targetStatus = 'Incomplete';
+        }
+
+        $status = PermitStatus::where('status_name', $targetStatus)->first();
+        if ($status && $permit->permit_status_id !== $status->permit_status_id) {
+            $permit->update(['permit_status_id' => $status->permit_status_id]);
+        }
     }
 
     public function resolveFind(Request $request, int $findingId): JsonResponse
