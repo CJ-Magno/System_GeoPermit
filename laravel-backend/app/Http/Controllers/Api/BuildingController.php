@@ -57,7 +57,7 @@ class BuildingController extends Controller
 
     public function store(StoreBuildingRequest $request): JsonResponse
     {
-        if (! in_array($request->user()->role_name, ['System Administrator', 'MEO Personnel'])) {
+        if ($request->user()->role_name !== 'System Administrator') {
             return $this->forbidden('Your role does not have permission to register new buildings.');
         }
 
@@ -119,6 +119,10 @@ class BuildingController extends Controller
 
     public function update(UpdateBuildingRequest $request, int $id): JsonResponse
     {
+        if ($request->user()->isPersonnel()) {
+            return $this->forbidden('Personnel accounts cannot modify building records.');
+        }
+
         $building = Building::find($id);
 
         if (! $building) {
@@ -166,6 +170,10 @@ class BuildingController extends Controller
 
     public function storeLandscape(Request $request, int $buildingId): JsonResponse
     {
+        if ($request->user()->isPersonnel()) {
+            return $this->forbidden('Personnel accounts cannot modify building records.');
+        }
+
         $building = Building::find($buildingId);
         if (! $building) {
             return $this->notFound('Building not found.');
@@ -185,6 +193,10 @@ class BuildingController extends Controller
 
     public function destroyLandscape(Request $request, int $buildingId, int $featureId): JsonResponse
     {
+        if ($request->user()->isPersonnel()) {
+            return $this->forbidden('Personnel accounts cannot modify building records.');
+        }
+
         $feature = BuildingLandscapeFeature::where('building_id', $buildingId)->find($featureId);
         if (! $feature) {
             return $this->notFound('Feature not found.');
@@ -197,6 +209,10 @@ class BuildingController extends Controller
 
     public function importLandscape(Request $request, int $buildingId): JsonResponse
     {
+        if ($request->user()->isPersonnel()) {
+            return $this->forbidden('Personnel accounts cannot modify building records.');
+        }
+
         $building = Building::find($buildingId);
         if (! $building) {
             return $this->notFound('Building not found.');

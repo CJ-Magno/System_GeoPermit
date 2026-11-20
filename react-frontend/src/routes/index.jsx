@@ -45,12 +45,16 @@ export default function AppRoutes() {
         <Route path="/" element={<OverviewPage />} />
         <Route path="/buildings" element={<BuildingsPage />} />
         <Route path="/buildings/new" element={
-          <RoleGuard roles={['System Administrator', 'MEO Personnel']}><AddBuildingPage /></RoleGuard>
+          <RoleGuard roles={['System Administrator']}><AddBuildingPage /></RoleGuard>
         } />
         <Route path="/buildings/:id" element={<BuildingDetailPage />} />
-        <Route path="/buildings/:id/edit" element={<EditBuildingPage />} />
+        <Route path="/buildings/:id/edit" element={
+          <RoleGuard roles={['System Administrator', 'MEO Management']}><EditBuildingPage /></RoleGuard>
+        } />
         <Route path="/permits" element={<PermitsPage />} />
-        <Route path="/permits/new" element={<AddPermitPage />} />
+        <Route path="/permits/new" element={
+          <RoleGuard roles={['System Administrator', 'MEO Management']}><AddPermitPage /></RoleGuard>
+        } />
         <Route path="/permits/:id" element={<PermitDetailPage />} />
         <Route path="/map" element={<MapPage />} />
         <Route path="/reports" element={<ReportsPage />} />
@@ -58,7 +62,7 @@ export default function AppRoutes() {
           <RoleGuard roles={['System Administrator']}><UsersPage /></RoleGuard>
         } />
         <Route path="/system-log" element={
-          <RoleGuard roles={['System Administrator']}><SystemLogPage /></RoleGuard>
+          <RoleGuard roles={['System Administrator', 'MEO Management', 'MEO Personnel']}><SystemLogPage /></RoleGuard>
         } />
         <Route path="/profile" element={<ProfilePage />} />
       </Route>
