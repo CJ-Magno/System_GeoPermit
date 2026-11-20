@@ -83,14 +83,22 @@ export const permitService = {
     const res = await client.put(`/permits/${permitId}/documents`, { document_type_id, verification_status })
     return res.data
   },
-  async resolveFinding(findingId) {
+  async addFinding(permitId, data) {
+    const res = await client.post(`/permits/${permitId}/findings`, data)
+    return res.data
+  },
+  async updateFinding(findingId, data) {
+    const res = await client.put(`/findings/${findingId}`, data)
+    return res.data
+  },
+  async resolveFinding(findingId, resolution_notes = '') {
     if (USE_MOCK) {
       await delay(400)
       const f = mockFindings.find(x => x.finding_id === Number(findingId))
       if (f) { f.resolution_status = 'Resolved'; f.resolved_at = new Date().toISOString() }
       return f
     }
-    const res = await client.put(`/findings/${findingId}`, { resolution_status: 'Resolved' })
+    const res = await client.put(`/findings/${findingId}/resolve`, { resolution_notes })
     return res.data
   },
 }

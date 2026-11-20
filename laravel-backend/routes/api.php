@@ -75,7 +75,9 @@ Route::prefix('v1')->name('v1.')->group(function () {
 
         Route::post('permits/{permit}/documents/bulk-on-file', [PermitController::class, 'bulkMarkOnFile'])->name('permits.documents.bulk');
         Route::put('permits/{permit}/documents', [PermitController::class, 'upsertDocument'])->name('permits.documents.upsert');
-        Route::put('findings/{finding}', [PermitController::class, 'resolveFind'])->name('findings.resolve');
+        Route::post('permits/{permit}/findings', [PermitController::class, 'storeFind'])->name('permits.findings.store');
+        Route::put('findings/{finding}', [PermitController::class, 'updateFind'])->name('findings.update');
+        Route::put('findings/{finding}/resolve', [PermitController::class, 'resolveFind'])->name('findings.resolve');
 
         // -------------------------------------------------------------------------
         // Hazard layers + map helpers
