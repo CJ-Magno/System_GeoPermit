@@ -41,7 +41,7 @@ export const reportService = {
     const res = await client.get(`/reports/${report.report_id}/download`, { responseType: 'blob' })
     const disposition = res.headers['content-disposition'] || ''
     const match = disposition.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i)
-    const filename = match ? decodeURIComponent(match[1]) : `report-${report.report_id}.xlsx`
+    const filename = match ? decodeURIComponent(match[1]) : `report-${report.report_id}.csv`
     const url = URL.createObjectURL(res.data)
     const a = document.createElement('a')
     a.href = url
