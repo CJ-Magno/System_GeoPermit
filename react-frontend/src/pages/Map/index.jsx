@@ -277,6 +277,7 @@ function Toggle({ checked, onChange, swatch, label, hint }) {
 function FilterPanel({
   barangayId, setBarangayId, riskLevel, setRiskLevel, hazard, setHazard,
   showFlood, setShowFlood, showLandslide, setShowLandslide, showBoundaries, setShowBoundaries,
+  satellite, setSatellite,
   barangays, riskCounts, shownCount, totalCount, emptyLayers, onReset, loading,
 }) {
   const [open, setOpen] = useState(true)
@@ -368,6 +369,25 @@ function FilterPanel({
                   </button>
                 )
               })}
+            </div>
+          </div>
+
+          {/* Base Map */}
+          <div>
+            <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1.5">Base Map</div>
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-gray-100">
+              <button
+                onClick={() => setSatellite(false)}
+                className={`py-1.5 text-[11px] font-medium rounded-md transition-all ${!satellite ? 'bg-white text-blue-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+              >
+                Street
+              </button>
+              <button
+                onClick={() => setSatellite(true)}
+                className={`py-1.5 text-[11px] font-medium rounded-md transition-all ${satellite ? 'bg-white text-blue-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+              >
+                Satellite
+              </button>
             </div>
           </div>
 
@@ -491,6 +511,7 @@ export default function MapPage() {
         showFlood={showFlood} setShowFlood={setShowFlood}
         showLandslide={showLandslide} setShowLandslide={setShowLandslide}
         showBoundaries={showBoundaries} setShowBoundaries={setShowBoundaries}
+        satellite={satellite} setSatellite={setSatellite}
         barangays={lookups?.barangays}
         riskCounts={riskCounts}
         loading={isLoading}
@@ -512,15 +533,6 @@ export default function MapPage() {
           No buildings match these filters
         </div>
       )}
-
-      {/* Satellite / street toggle */}
-      <button
-        onClick={() => setSatellite(s => !s)}
-        className="absolute bottom-6 right-4 z-[1000] flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-medium bg-white border-gray-200 text-gray-700 hover:bg-gray-50 shadow transition-colors"
-      >
-        <Layers size={13} />
-        {satellite ? 'Street' : 'Satellite'}
-      </button>
 
       {/* Assess-location mode toggle (authorized MEO personnel) */}
       {canEdit && (
