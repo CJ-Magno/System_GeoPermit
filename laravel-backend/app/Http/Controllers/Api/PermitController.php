@@ -7,6 +7,7 @@ use App\Http\Requests\StorePermitRequest;
 use App\Http\Requests\UpdatePermitRequest;
 use App\Http\Resources\PermitResource;
 use App\Models\Permit;
+use App\Models\PermitStatus;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -65,6 +66,18 @@ class PermitController extends Controller
         $validated = $request->validated();
         $documentIds = $validated['documents'] ?? [];
         unset($validated['documents']);
+
+        if (empty($validated['permit_number'])) {
+            do {
+                $validated['permit_number'] = 'BP-' . date('Y') . '-' . str_pad(random_int(1, 9999), 3, '0', STR_PAD_LEFT);
+            } while (Permit::where('permit_number', $validated['permit_number'])->exists());
+        }
+
+        if (empty($validated['permit_status_id'])) {
+            $defaultStatus = PermitStatus::where('status_name', 'Incomplete')->first()
+                ?? PermitStatus::first();
+            $validated['permit_status_id'] = $defaultStatus?->permit_status_id;
+        }
 
         $permit = Permit::create(array_merge(
             $validated,
