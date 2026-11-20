@@ -1,16 +1,21 @@
 import { useState } from 'react'
-import { useQuery, keepPreviousData } from '@tanstack/react-query'
+import { useQuery, useQueryClient, useMutation, keepPreviousData } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Plus, Search, Eye, Pencil, Building2, ChevronDown, MapPin } from 'lucide-react'
+import { Plus, Search, Eye, Pencil, Building2, ChevronDown, MapPin, Tag, X } from 'lucide-react'
 import { Table, Skeleton } from '../../components/ui/Table'
 import { StatusBadge } from '../../components/ui/Badge'
 import Pagination from '../../components/ui/Pagination'
 import { buildingService } from '../../services/buildings'
 import { lookupService } from '../../services/lookups'
 import { useAuth } from '../../context/AuthContext'
+import { useToast } from '../../components/ui/Toast'
 
 export default function BuildingsPage() {
   const { canEdit } = useAuth()
+  const toast = useToast()
+  const queryClient = useQueryClient()
+  const [statusModal, setStatusModal] = useState(null)
+  const [selectedStatusId, setSelectedStatusId] = useState('')
   const [searchParams, setSearchParams] = useSearchParams()
   const [search, setSearch] = useState(searchParams.get('search') || '')
   const barangayId = searchParams.get('barangay_id') || ''
@@ -33,6 +38,22 @@ export default function BuildingsPage() {
     queryFn: () => buildingService.list({ search, barangay_id: barangayId, building_type_id: typeId, page }),
   })
   const { data: lookups } = useQuery({ queryKey: ['lookups'], queryFn: lookupService.all })
+
+  const statusMutation = useMutation({
+    mutationFn: ({ id, building_status_id }) => buildingService.update(id, { building_status_id }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['buildings'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] })
+      toast({ message: 'Building status updated.' })
+      setStatusModal(null)
+    },
+    onError: () => toast({ message: 'Failed to update status.', type: 'error' }),
+  })
+
+  const openStatusModal = (r) => {
+    setSelectedStatusId(String(r.building_status_id ?? ''))
+    setStatusModal(r)
+  }
 
   const total = data?.meta?.total ?? null
 
@@ -80,9 +101,18 @@ export default function BuildingsPage() {
             <Eye size={14} />
           </Link>
           {canEdit && (
-            <Link to={`/buildings/${r.building_id}/edit`} className="p-1.5 rounded-md text-gray-400 hover:text-blue-700 hover:bg-blue-50 transition-colors" title="Edit">
-              <Pencil size={14} />
-            </Link>
+            <>
+              <button
+                onClick={() => openStatusModal(r)}
+                className="p-1.5 rounded-md text-gray-400 hover:text-amber-600 hover:bg-amber-50 transition-colors"
+                title="Change Status"
+              >
+                <Tag size={14} />
+              </button>
+              <Link to={`/buildings/${r.building_id}/edit`} className="p-1.5 rounded-md text-gray-400 hover:text-blue-700 hover:bg-blue-50 transition-colors" title="Edit">
+                <Pencil size={14} />
+              </Link>
+            </>
           )}
         </div>
       ),
@@ -90,6 +120,7 @@ export default function BuildingsPage() {
   ]
 
   return (
+    <>
     <div className="space-y-5">
       <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
         {/* Header */}
@@ -165,5 +196,52 @@ export default function BuildingsPage() {
         </div>
       </div>
     </div>
+
+    {/* Change Status Modal */}
+    {statusModal && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+        <div className="bg-white rounded-xl shadow-xl w-full max-w-sm mx-4 p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-semibold text-gray-800">Change Building Status</h3>
+            <button onClick={() => setStatusModal(null)} className="p-1 rounded text-gray-400 hover:text-gray-600 hover:bg-gray-100">
+              <X size={15} />
+            </button>
+          </div>
+          <p className="text-xs text-gray-500 mb-4">
+            <span className="font-medium text-gray-700">{statusModal.building_name}</span>
+            {statusModal.building_code && <span className="ml-1 font-mono text-gray-400">({statusModal.building_code})</span>}
+          </p>
+          <div className="relative mb-5">
+            <select
+              value={selectedStatusId}
+              onChange={e => setSelectedStatusId(e.target.value)}
+              className="w-full pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white appearance-none"
+            >
+              <option value="">Select status…</option>
+              {lookups?.building_statuses?.map(s => (
+                <option key={s.building_status_id} value={String(s.building_status_id)}>{s.status_name}</option>
+              ))}
+            </select>
+            <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              onClick={() => setStatusModal(null)}
+              className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 font-medium"
+            >
+              Cancel
+            </button>
+            <button
+              disabled={!selectedStatusId || statusMutation.isPending}
+              onClick={() => statusMutation.mutate({ id: statusModal.building_id, building_status_id: Number(selectedStatusId) })}
+              className="px-4 py-2 text-sm rounded-lg bg-blue-700 text-white hover:bg-blue-800 disabled:opacity-50 font-medium"
+            >
+              {statusMutation.isPending ? 'Saving…' : 'Save'}
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   )
 }
