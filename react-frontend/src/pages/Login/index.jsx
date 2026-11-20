@@ -116,10 +116,17 @@ function ForgotPasswordModal({ onClose }) {
 /* ------------------------------------------------------------------ */
 /* Create Account modal                                                  */
 /* ------------------------------------------------------------------ */
+const ROLES = [
+  { value: 'MEO Personnel',         label: 'MEO Personnel' },
+  { value: 'MEO Management',        label: 'MEO Management' },
+  { value: 'System Administrator',  label: 'System Administrator' },
+]
+
 function CreateAccountModal({ onClose }) {
   const [form, setForm] = useState({
     first_name: '', last_name: '', email: '',
     password: '', password_confirmation: '',
+    role_name: 'MEO Personnel',
   })
   const [showPw, setShowPw] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -236,6 +243,19 @@ function CreateAccountModal({ onClose }) {
           </div>
 
           <div>
+            <label className="block text-xs font-medium text-gray-600 mb-1">Role</label>
+            <select
+              value={form.role_name}
+              onChange={e => set('role_name', e.target.value)}
+              className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+            >
+              {ROLES.map(r => (
+                <option key={r.value} value={r.value}>{r.label}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
             <label className="block text-xs font-medium text-gray-600 mb-1">Password</label>
             <div className="relative">
               <input
@@ -269,7 +289,7 @@ function CreateAccountModal({ onClose }) {
 
           <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5">
             <AlertCircle size={13} className="text-amber-600 flex-shrink-0 mt-0.5" />
-            <p className="text-xs text-amber-700 leading-relaxed">New accounts are assigned the <strong>MEO Personnel</strong> role and require activation by a System Administrator before you can sign in.</p>
+            <p className="text-xs text-amber-700 leading-relaxed">All new accounts require <strong>activation by a System Administrator</strong> before you can sign in, regardless of the selected role.</p>
           </div>
 
           <button
@@ -439,9 +459,6 @@ export default function LoginPage() {
           </button>
         </div>
 
-        <p className="text-center mt-5 text-xs text-white/45">
-          Demo: admin@geopermit.test · personnel@geopermit.test — password: <strong className="text-white/60">password</strong>
-        </p>
       </div>
 
       {modal === 'forgot' && <ForgotPasswordModal onClose={() => setModal(null)} />}

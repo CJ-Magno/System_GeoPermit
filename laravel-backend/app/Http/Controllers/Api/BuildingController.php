@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateBuildingRequest;
 use App\Http\Resources\BuildingResource;
 use App\Models\Building;
 use App\Models\BuildingActivityLog;
+use App\Models\BuildingLandscapeFeature;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -56,6 +57,10 @@ class BuildingController extends Controller
 
     public function store(StoreBuildingRequest $request): JsonResponse
     {
+        if ($request->user()->role_name !== 'System Administrator') {
+            return $this->forbidden('Your role does not have permission to register new buildings.');
+        }
+
         $data = $request->validated();
         $documentIds = $data['documents'] ?? [];
         unset($data['documents']);
@@ -102,6 +107,7 @@ class BuildingController extends Controller
             'barangay', 'buildingType', 'buildingStatus',
             'hazardAssessments.hazardType', 'landscapeFeatures',
             'permits.permitType', 'permits.permitStatus',
+            'activityLogs.user',
         ])->find($id);
 
         if (! $building) {
@@ -113,6 +119,10 @@ class BuildingController extends Controller
 
     public function update(UpdateBuildingRequest $request, int $id): JsonResponse
     {
+        if ($request->user()->isPersonnel()) {
+            return $this->forbidden('Personnel accounts cannot modify building records.');
+        }
+
         $building = Building::find($id);
 
         if (! $building) {
@@ -156,6 +166,74 @@ class BuildingController extends Controller
         $building->delete();
 
         return $this->success(null, 'Building deleted successfully.');
+    }
+
+    public function storeLandscape(Request $request, int $buildingId): JsonResponse
+    {
+        if ($request->user()->isPersonnel()) {
+            return $this->forbidden('Personnel accounts cannot modify building records.');
+        }
+
+        $building = Building::find($buildingId);
+        if (! $building) {
+            return $this->notFound('Building not found.');
+        }
+
+        $data = $request->validate([
+            'feature_name'     => 'required|string|max:255',
+            'feature_type'     => 'required|string|max:100',
+            'distance_m'       => 'nullable|numeric|min:0',
+            'assessment_notes' => 'nullable|string|max:1000',
+        ]);
+
+        $feature = BuildingLandscapeFeature::create(array_merge($data, ['building_id' => $buildingId]));
+
+        return $this->created($feature, 'Landscape feature added.');
+    }
+
+    public function destroyLandscape(Request $request, int $buildingId, int $featureId): JsonResponse
+    {
+        if ($request->user()->isPersonnel()) {
+            return $this->forbidden('Personnel accounts cannot modify building records.');
+        }
+
+        $feature = BuildingLandscapeFeature::where('building_id', $buildingId)->find($featureId);
+        if (! $feature) {
+            return $this->notFound('Feature not found.');
+        }
+
+        $feature->delete();
+
+        return $this->success(null, 'Landscape feature removed.');
+    }
+
+    public function importLandscape(Request $request, int $buildingId): JsonResponse
+    {
+        if ($request->user()->isPersonnel()) {
+            return $this->forbidden('Personnel accounts cannot modify building records.');
+        }
+
+        $building = Building::find($buildingId);
+        if (! $building) {
+            return $this->notFound('Building not found.');
+        }
+
+        $data = $request->validate([
+            'features'                   => 'required|array',
+            'features.*.feature_name'    => 'required|string|max:255',
+            'features.*.feature_type'    => 'required|string|max:100',
+            'features.*.distance_m'      => 'nullable|numeric|min:0',
+            'features.*.assessment_notes'=> 'nullable|string|max:1000',
+        ]);
+
+        $building->landscapeFeatures()->delete();
+
+        $created = [];
+        foreach ($data['features'] as $f) {
+            $created[] = BuildingLandscapeFeature::create(array_merge($f, ['building_id' => $buildingId]));
+        }
+
+        return $this->success($created, count($created) . ' feature(s) saved.');
     }
 
     public function geojson(): JsonResponse

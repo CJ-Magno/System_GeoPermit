@@ -64,6 +64,18 @@ export const buildingService = {
     const res = await client.put(`/buildings/${id}`, data)
     return res.data
   },
+  async importLandscapeFeatures(buildingId, features) {
+    const res = await client.post(`/buildings/${buildingId}/landscape/import`, { features })
+    return res.data
+  },
+  async addLandscapeFeature(buildingId, data) {
+    const res = await client.post(`/buildings/${buildingId}/landscape`, data)
+    return res.data
+  },
+  async deleteLandscapeFeature(buildingId, featureId) {
+    const res = await client.delete(`/buildings/${buildingId}/landscape/${featureId}`)
+    return res.data
+  },
   async geojson() {
     if (USE_MOCK) {
       await delay()

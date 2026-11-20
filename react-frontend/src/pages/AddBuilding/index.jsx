@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, TriangleAlert, CheckCircle2, Circle, ClipboardList, Layers } from 'lucide-react'
+import { Loader2, TriangleAlert, Layers } from 'lucide-react'
 import HazardRiskFields, { emptyHazardRow, validateHazards, hazardsPayload } from '../../components/HazardRiskFields'
 import { RiskBadge } from '../../components/ui/Badge'
 import { hazardService } from '../../services/hazards'
@@ -150,9 +150,6 @@ export default function AddBuildingPage() {
   const [errors, setErrors] = useState({})
   const [hazardsTouched, setHazardsTouched] = useState(false)
   const [coords, setCoords] = useState(null)
-  const [docsOpen, setDocsOpen] = useState(false)
-  const [selectedDocs, setSelectedDocs] = useState(new Set())
-  const [docsTouched, setDocsTouched] = useState(false)
 
   const { data: lookups, isLoading: lookupsLoading } = useQuery({ queryKey: ['lookups'], queryFn: lookupService.all })
 
@@ -185,16 +182,6 @@ export default function AddBuildingPage() {
     if (assess.data && !hazardsTouched) applyDetected()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assess.data])
-
-  const docTypes = lookups?.document_types || []
-
-  const openDocsModal = () => { setDocsOpen(true) }
-  const toggleDoc = (id) => setSelectedDocs(prev => {
-    const next = new Set(prev)
-    next.has(id) ? next.delete(id) : next.add(id)
-    return next
-  })
-  const confirmDocs = () => { setDocsTouched(true); setDocsOpen(false) }
 
   const mutation = useMutation({
     mutationFn: buildingService.create,
@@ -232,7 +219,7 @@ export default function AddBuildingPage() {
     if (form.year_built && (isNaN(form.year_built) || String(form.year_built).length !== 4)) errs.year_built = ['Enter a 4-digit year.']
     Object.assign(errs, validateHazards(form.hazards))
     if (Object.keys(errs).length) { setErrors(errs); return }
-    mutation.mutate({ ...form, hazards: hazardsPayload(form.hazards), documents: Array.from(selectedDocs) })
+    mutation.mutate({ ...form, hazards: hazardsPayload(form.hazards) })
   }
 
   const E = (key) => errors[key]?.[0] ? <p className="text-xs text-red-500 mt-0.5">{errors[key][0]}</p> : null
@@ -319,113 +306,12 @@ export default function AddBuildingPage() {
         </div>
       </Card>
 
-      {/* Documentary Requirements */}
-      <Card
-        title="Documentary Requirements"
-        actions={
-          <Button type="button" variant="secondary" size="sm" onClick={openDocsModal}>
-            <ClipboardList size={14} /> Select Documents
-          </Button>
-        }
-      >
-        <p className="text-xs text-gray-400 mb-3">
-          Based on Bongabong MEO Citizens Charter — Building Permit requirements.
-        </p>
-        {docsTouched || selectedDocs.size > 0 ? (
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs text-gray-500">
-                <span className="font-semibold text-gray-700">
-                  {docTypes.filter(d => d.is_required && selectedDocs.has(d.document_type_id)).length}
-                </span> of {docTypes.filter(d => d.is_required).length} required documents on file
-              </span>
-              <button type="button" onClick={openDocsModal} className="text-xs text-blue-700 hover:underline">Edit</button>
-            </div>
-            {docTypes.filter(d => d.is_required).map(doc => (
-              <div key={doc.document_type_id} className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm ${selectedDocs.has(doc.document_type_id) ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-700'}`}>
-                {selectedDocs.has(doc.document_type_id)
-                  ? <CheckCircle2 size={14} className="text-green-600 flex-shrink-0" />
-                  : <Circle size={14} className="text-red-400 flex-shrink-0" />
-                }
-                {doc.document_name}
-              </div>
-            ))}
-            {docTypes.filter(d => !d.is_required && selectedDocs.has(d.document_type_id)).map(doc => (
-              <div key={doc.document_type_id} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm bg-blue-50 text-blue-800">
-                <CheckCircle2 size={14} className="text-blue-600 flex-shrink-0" />
-                {doc.document_name}
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="text-sm text-gray-400">No documents selected yet. Click "Select Documents" to mark which requirements have been submitted.</p>
-        )}
-      </Card>
-
       <div className="flex gap-3">
         <Button type="submit" disabled={mutation.isPending}>{mutation.isPending ? 'Saving…' : 'Save Building'}</Button>
         <Button type="button" variant="secondary" onClick={() => navigate('/buildings')}>Cancel</Button>
       </div>
     </form>
 
-    {/* Documentary Requirements Modal */}
-    <Modal open={docsOpen} onClose={() => setDocsOpen(false)} title="Documentary Requirements" size="lg">
-      <div className="mb-4 px-3 py-2 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-800">
-        <span className="font-semibold">Source:</span> Bongabong MEO Citizens Charter — same requirements apply for Building Permit and Building Permit (if construction already started).
-      </div>
-      <p className="text-xs text-gray-500 mb-4">Tick each document that has been submitted / is on file.</p>
-      <div className="space-y-5">
-        <div>
-          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-2">Required Documents</p>
-          <div className="space-y-1">
-            {docTypes.filter(d => d.is_required).map(doc => (
-              <button
-                key={doc.document_type_id}
-                type="button"
-                onClick={() => toggleDoc(doc.document_type_id)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${selectedDocs.has(doc.document_type_id) ? 'bg-blue-50 border border-blue-200' : 'bg-gray-50 border border-gray-200 hover:bg-gray-100'}`}
-              >
-                {selectedDocs.has(doc.document_type_id)
-                  ? <CheckCircle2 size={15} className="text-blue-700 flex-shrink-0" />
-                  : <Circle size={15} className="text-gray-300 flex-shrink-0" />
-                }
-                <span className={`text-sm ${selectedDocs.has(doc.document_type_id) ? 'text-blue-800 font-medium' : 'text-gray-700'}`}>
-                  {doc.document_name}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-        <div>
-          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-2">Conditional / Agency Clearances</p>
-          <div className="space-y-1">
-            {docTypes.filter(d => !d.is_required).map(doc => (
-              <button
-                key={doc.document_type_id}
-                type="button"
-                onClick={() => toggleDoc(doc.document_type_id)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${selectedDocs.has(doc.document_type_id) ? 'bg-blue-50 border border-blue-200' : 'bg-gray-50 border border-gray-200 hover:bg-gray-100'}`}
-              >
-                {selectedDocs.has(doc.document_type_id)
-                  ? <CheckCircle2 size={15} className="text-blue-700 flex-shrink-0" />
-                  : <Circle size={15} className="text-gray-300 flex-shrink-0" />
-                }
-                <span className={`text-sm ${selectedDocs.has(doc.document_type_id) ? 'text-blue-800 font-medium' : 'text-gray-700'}`}>
-                  {doc.document_name}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="flex items-center justify-between pt-4 mt-4 border-t border-gray-100">
-        <span className="text-xs text-gray-400">{selectedDocs.size} document{selectedDocs.size !== 1 ? 's' : ''} selected</span>
-        <div className="flex gap-2">
-          <Button variant="secondary" onClick={() => setDocsOpen(false)}>Cancel</Button>
-          <Button onClick={confirmDocs}>Confirm Selection</Button>
-        </div>
-      </div>
-    </Modal>
     </>
   )
 }

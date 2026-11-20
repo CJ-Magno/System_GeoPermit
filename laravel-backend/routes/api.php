@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\LookupController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PermitController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\SystemLogController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -63,6 +64,10 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::put('buildings/{building}',   [BuildingController::class, 'update'])->name('buildings.update');
         Route::delete('buildings/{building}',[BuildingController::class, 'destroy'])->name('buildings.destroy');
 
+        Route::post('buildings/{building}/landscape/import',          [BuildingController::class, 'importLandscape'])->name('buildings.landscape.import');
+        Route::post('buildings/{building}/landscape',               [BuildingController::class, 'storeLandscape'])->name('buildings.landscape.store');
+        Route::delete('buildings/{building}/landscape/{feature}',   [BuildingController::class, 'destroyLandscape'])->name('buildings.landscape.destroy');
+
         // -------------------------------------------------------------------------
         // Permits
         // -------------------------------------------------------------------------
@@ -72,7 +77,11 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::put('permits/{permit}',  [PermitController::class, 'update'])->name('permits.update');
         Route::delete('permits/{permit}',[PermitController::class, 'destroy'])->name('permits.destroy');
 
-        Route::put('findings/{finding}', [PermitController::class, 'resolveFind'])->name('findings.resolve');
+        Route::post('permits/{permit}/documents/bulk-on-file', [PermitController::class, 'bulkMarkOnFile'])->name('permits.documents.bulk');
+        Route::put('permits/{permit}/documents', [PermitController::class, 'upsertDocument'])->name('permits.documents.upsert');
+        Route::post('permits/{permit}/findings', [PermitController::class, 'storeFind'])->name('permits.findings.store');
+        Route::put('findings/{finding}', [PermitController::class, 'updateFind'])->name('findings.update');
+        Route::put('findings/{finding}/resolve', [PermitController::class, 'resolveFind'])->name('findings.resolve');
 
         // -------------------------------------------------------------------------
         // Hazard layers + map helpers
@@ -103,6 +112,11 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::get('reports',                     [ReportController::class, 'index'])->name('reports.index');
         Route::post('reports',                    [ReportController::class, 'generate'])->name('reports.generate');
         Route::get('reports/{report}/download',   [ReportController::class, 'download'])->name('reports.download');
+
+        // -------------------------------------------------------------------------
+        // System Log
+        // -------------------------------------------------------------------------
+        Route::get('system-log', [SystemLogController::class, 'index'])->name('system-log.index');
 
         // -------------------------------------------------------------------------
         // Notifications

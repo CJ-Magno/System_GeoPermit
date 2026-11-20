@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { CheckCircle2, XCircle, Circle, Building2, FileText, ClipboardList, AlertTriangle } from 'lucide-react'
+import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
+import { CheckCircle2, XCircle, Circle, Building2, FileText, ClipboardList, AlertTriangle, ChevronDown, Plus, Pencil, X } from 'lucide-react'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import { StatusBadge } from '../../components/ui/Badge'
@@ -10,6 +10,7 @@ import { formatDate, formatDateTime } from '../../utils/formatters'
 import { permitService } from '../../services/permits'
 import { lookupService } from '../../services/lookups'
 import { useAuth } from '../../context/AuthContext'
+import { useToast } from '../../components/ui/Toast'
 
 const TABS = [
   { key: 'info', label: 'Permit Info', icon: FileText },
@@ -27,32 +28,98 @@ function Field({ label, value }) {
   )
 }
 
-function DocRow({ doc, pending = false }) {
+const DOC_STATUSES = [
+  { value: 'On File',          label: 'On File',           bg: 'bg-green-50',  text: 'text-green-700',  icon: <CheckCircle2 size={14} className="text-green-600" /> },
+  { value: 'For Verification', label: 'For Verification',  bg: 'bg-amber-50',  text: 'text-amber-700',  icon: <Circle      size={14} className="text-amber-500" /> },
+  { value: 'Rejected',         label: 'Rejected',          bg: 'bg-red-50',    text: 'text-red-700',    icon: <XCircle     size={14} className="text-red-500"   /> },
+]
+
+function DocRow({ doc, pending = false, canEdit = false, onStatusChange, saving = false }) {
+  const [open, setOpen] = useState(false)
+
   if (pending) {
+    const docTypeId = doc.document_type_id
     return (
       <div className="flex items-center justify-between p-3.5 rounded-lg bg-red-50 border border-red-100">
-        <div className="text-sm text-red-700">{doc.document_name}</div>
-        <span className="text-xs font-semibold text-red-500">Not yet submitted</span>
+        <div className="flex items-center gap-3">
+          <XCircle size={16} className="text-red-500 flex-shrink-0" />
+          <div className="text-sm text-red-700">{doc.document_name}</div>
+        </div>
+        {canEdit && onStatusChange ? (
+          <div className="relative">
+            <button
+              onClick={() => setOpen(o => !o)}
+              disabled={saving}
+              className="flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-800 disabled:opacity-50"
+            >
+              Not Submitted <ChevronDown size={11} />
+            </button>
+            {open && (
+              <div className="absolute right-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10 py-1">
+                {DOC_STATUSES.map(s => (
+                  <button
+                    key={s.value}
+                    onClick={() => { setOpen(false); onStatusChange(docTypeId, s.value) }}
+                    className={`flex items-center gap-2 w-full px-3 py-2 text-xs hover:bg-gray-50 ${s.text}`}
+                  >
+                    {s.icon} {s.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <span className="text-xs font-semibold text-red-600">Not Submitted</span>
+        )}
       </div>
     )
   }
-  const present = doc.is_present ?? false
+
+  const vs = doc.verification_status || 'Pending'
+  const isVerified = vs === 'On File'
+  const isPending  = !isVerified && vs !== 'Rejected' && vs !== 'Revoked'
+  const cfg = isVerified
+    ? { bg: 'bg-green-50', icon: <CheckCircle2 size={16} className="text-green-600 flex-shrink-0" />, label: 'On File', labelClass: 'text-green-700' }
+    : isPending
+      ? { bg: 'bg-amber-50 border border-amber-100', icon: <Circle size={16} className="text-amber-500 flex-shrink-0" />, label: 'For Verification', labelClass: 'text-amber-700' }
+      : { bg: 'bg-red-50', icon: <XCircle size={16} className="text-red-500 flex-shrink-0" />, label: vs, labelClass: 'text-red-600' }
+
   return (
-    <div className={`flex items-center justify-between p-3.5 rounded-lg ${present ? 'bg-green-50' : 'bg-red-50'}`}>
+    <div className={`flex items-center justify-between p-3.5 rounded-lg ${cfg.bg}`}>
       <div className="flex items-center gap-3">
-        {present
-          ? <CheckCircle2 size={16} className="text-green-600 flex-shrink-0" />
-          : <XCircle size={16} className="text-red-500 flex-shrink-0" />
-        }
+        {cfg.icon}
         <div>
           <div className="text-sm font-medium text-gray-800">{doc.document_type}</div>
           {doc.file_name && <div className="text-xs text-gray-500">{doc.file_name}</div>}
           {doc.uploaded_at && <div className="text-xs text-gray-400">{formatDate(doc.uploaded_at)}</div>}
         </div>
       </div>
-      <span className={`text-xs font-semibold ${present ? 'text-green-700' : 'text-red-600'}`}>
-        {present ? 'On file' : 'Missing'}
-      </span>
+      {canEdit && onStatusChange ? (
+        <div className="relative">
+          <button
+            onClick={() => setOpen(o => !o)}
+            disabled={saving}
+            className={`flex items-center gap-1 text-xs font-semibold ${cfg.labelClass} hover:opacity-70 disabled:opacity-50`}
+          >
+            {cfg.label} <ChevronDown size={11} />
+          </button>
+          {open && (
+            <div className="absolute right-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-10 py-1">
+              {DOC_STATUSES.map(s => (
+                <button
+                  key={s.value}
+                  onClick={() => { setOpen(false); onStatusChange(doc.document_type_id, s.value) }}
+                  className={`flex items-center gap-2 w-full px-3 py-2 text-xs hover:bg-gray-50 ${s.text} ${vs === s.value ? 'font-semibold' : ''}`}
+                >
+                  {s.icon} {s.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        <span className={`text-xs font-semibold ${cfg.labelClass}`}>{cfg.label}</span>
+      )}
     </div>
   )
 }
@@ -81,7 +148,95 @@ function TabBar({ tabs, active, onSelect }) {
 export default function PermitDetailPage() {
   const { id } = useParams()
   const { canEdit } = useAuth()
+  const toast = useToast()
+  const queryClient = useQueryClient()
   const [tab, setTab] = useState('info')
+  const [savingDocTypeId, setSavingDocTypeId] = useState(null)
+
+  // Finding modals
+  const EMPTY_FINDING = { description: '', severity: 'Minor', deadline_date: '', warning_level: '' }
+  const [findingModal, setFindingModal] = useState(null)   // null | 'add' | finding object (edit)
+  const [findingForm, setFindingForm] = useState(EMPTY_FINDING)
+  const [resolveModal, setResolveModal] = useState(null)   // null | finding object
+  const [resolveNotes, setResolveNotes] = useState('')
+
+  const bulkOnFileMutation = useMutation({
+    mutationFn: () => permitService.markAllDocumentsOnFile(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['permit', id] })
+      queryClient.invalidateQueries({ queryKey: ['permits'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] })
+      toast({ message: 'All required documents marked as On File. Permit status updated.' })
+    },
+    onError: () => toast({ message: 'Failed to bulk-update documents.', type: 'error' }),
+  })
+
+  const docStatusMutation = useMutation({
+    mutationFn: ({ document_type_id, verification_status }) =>
+      permitService.updateDocumentStatus(id, { document_type_id, verification_status }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['permit', id] })
+      queryClient.invalidateQueries({ queryKey: ['permits'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] })
+      toast({ message: 'Document status updated.' })
+      setSavingDocTypeId(null)
+    },
+    onError: () => {
+      toast({ message: 'Failed to update document status.', type: 'error' })
+      setSavingDocTypeId(null)
+    },
+  })
+
+  const invalidatePermit = () => {
+    queryClient.invalidateQueries({ queryKey: ['permit', id] })
+    queryClient.invalidateQueries({ queryKey: ['permits'] })
+  }
+
+  const addFindingMutation = useMutation({
+    mutationFn: (data) => permitService.addFinding(id, data),
+    onSuccess: () => { invalidatePermit(); toast({ message: 'Finding recorded.' }); setFindingModal(null) },
+    onError: () => toast({ message: 'Failed to record finding.', type: 'error' }),
+  })
+
+  const editFindingMutation = useMutation({
+    mutationFn: ({ findingId, data }) => permitService.updateFinding(findingId, data),
+    onSuccess: () => { invalidatePermit(); toast({ message: 'Finding updated.' }); setFindingModal(null) },
+    onError: () => toast({ message: 'Failed to update finding.', type: 'error' }),
+  })
+
+  const resolveMutation = useMutation({
+    mutationFn: ({ findingId, notes }) => permitService.resolveFinding(findingId, notes),
+    onSuccess: () => { invalidatePermit(); toast({ message: 'Finding resolved.' }); setResolveModal(null) },
+    onError: () => toast({ message: 'Failed to resolve finding.', type: 'error' }),
+  })
+
+  const openAddFinding = () => { setFindingForm(EMPTY_FINDING); setFindingModal('add') }
+  const openEditFinding = (f) => {
+    setFindingForm({
+      description: f.description || '',
+      severity: f.severity || 'Minor',
+      deadline_date: f.deadline_date || '',
+      warning_level: f.warning_level || '',
+    })
+    setFindingModal(f)
+  }
+  const submitFinding = () => {
+    const payload = {
+      ...findingForm,
+      deadline_date: findingForm.deadline_date || null,
+      warning_level: findingForm.warning_level || null,
+    }
+    if (findingModal === 'add') {
+      addFindingMutation.mutate(payload)
+    } else {
+      editFindingMutation.mutate({ findingId: findingModal.finding_id, data: payload })
+    }
+  }
+
+  const handleDocStatus = (document_type_id, verification_status) => {
+    setSavingDocTypeId(document_type_id)
+    docStatusMutation.mutate({ document_type_id, verification_status })
+  }
 
   const { data: permit, isLoading } = useQuery({
     queryKey: ['permit', id],
@@ -97,6 +252,7 @@ export default function PermitDetailPage() {
   const openFindings = findings.filter(f => f.status === 'Open')
 
   return (
+    <>
     <div className="space-y-4">
       {/* Header card */}
       <Card>
@@ -153,18 +309,42 @@ export default function PermitDetailPage() {
           const t = allDocTypes.find(t => t.document_type_id === d.document_type_id)
           return t && !t.is_required
         })
-        const complied = requiredTypes.filter(t => submittedMap[t.document_type_id])
+        // Only count 'On File' (verified) documents as fully complied
+        const complied = requiredTypes.filter(t => submittedMap[t.document_type_id]?.is_present)
+        const pendingVerif = requiredTypes.filter(t => submittedMap[t.document_type_id]?.is_pending)
+        const allOnFile = requiredTypes.length > 0 && complied.length >= requiredTypes.length
         return (
           <Card title="Required Documents Checklist">
             <div className="flex items-center justify-between mb-4">
               <p className="text-xs text-gray-500">
                 Based on Bongabong MEO Citizens Charter — Building Permit requirements.
               </p>
-              {requiredTypes.length > 0 && (
-                <span className="text-xs font-semibold text-gray-600">
-                  <span className="text-green-700">{complied.length}</span>/{requiredTypes.length} complied
-                </span>
-              )}
+              <div className="flex items-center gap-3">
+                {requiredTypes.length > 0 && (
+                  <div className="flex items-center gap-3 text-xs font-semibold">
+                    <span><span className="text-green-700">{complied.length}</span>/{requiredTypes.length} on file</span>
+                    {pendingVerif.length > 0 && <span className="text-amber-600">{pendingVerif.length} pending</span>}
+                  </div>
+                )}
+                {canEdit && !allOnFile && (
+                  <button
+                    onClick={() => {
+                      if (window.confirm('Mark ALL required documents as On File? This will also update the permit status.')) {
+                        bulkOnFileMutation.mutate()
+                      }
+                    }}
+                    disabled={bulkOnFileMutation.isPending}
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-green-700 text-white hover:bg-green-800 disabled:opacity-50 transition-colors"
+                  >
+                    {bulkOnFileMutation.isPending ? 'Saving…' : '✓ Mark All as On File'}
+                  </button>
+                )}
+                {allOnFile && (
+                  <span className="flex items-center gap-1 text-xs font-semibold text-green-700">
+                    <CheckCircle2 size={13} /> All requirements passed
+                  </span>
+                )}
+              </div>
             </div>
             {requiredTypes.length > 0 ? (
               <div className="space-y-2">
@@ -176,13 +356,13 @@ export default function PermitDetailPage() {
                 }).map(type => {
                   const submitted = submittedMap[type.document_type_id]
                   return submitted
-                    ? <DocRow key={type.document_type_id} doc={submitted} />
-                    : <DocRow key={type.document_type_id} doc={type} pending />
+                    ? <DocRow key={type.document_type_id} doc={submitted} canEdit={canEdit} onStatusChange={handleDocStatus} saving={savingDocTypeId === submitted.document_type_id} />
+                    : <DocRow key={type.document_type_id} doc={type} pending canEdit={canEdit} onStatusChange={handleDocStatus} saving={savingDocTypeId === type.document_type_id} />
                 })}
                 {conditionalSubmitted.length > 0 && (
                   <>
                     <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mt-4 mb-1">Conditional / Agency Clearances (Submitted)</p>
-                    {conditionalSubmitted.map((doc, i) => <DocRow key={doc.permit_document_id ?? i} doc={doc} />)}
+                    {conditionalSubmitted.map((doc, i) => <DocRow key={doc.permit_document_id ?? i} doc={doc} canEdit={canEdit} onStatusChange={handleDocStatus} saving={savingDocTypeId === doc.document_type_id} />)}
                   </>
                 )}
               </div>
@@ -197,31 +377,50 @@ export default function PermitDetailPage() {
       })()}
 
       {tab === 'compliance' && (() => {
-        const compliedDocs = (permit.documents || []).filter(d => d.is_present && d.document_type)
+        const allDocTypes = lookups?.document_types || []
+        const requiredTypes = allDocTypes.filter(d => d.is_required)
+        const submittedMap = Object.fromEntries((permit.documents || []).map(d => [d.document_type_id, d]))
+        const verifiedDocs = (permit.documents || []).filter(d => d.verification_status === 'On File')
+        const pendingDocs  = (permit.documents || []).filter(d => ['For Verification', 'Pending', 'Under Review'].includes(d.verification_status))
+        const missingCount = requiredTypes.filter(t => !submittedMap[t.document_type_id]).length
+        const total = requiredTypes.length
+        const pct = total ? Math.round((verifiedDocs.length / total) * 100) : 0
         return (
           <>
-            <Card title="Complied Documents">
-              <p className="text-xs text-gray-500 mb-4">Documents that have been submitted and are on file for this permit.</p>
-              {compliedDocs.length ? (
+            <Card title="Compliance Summary">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-5">
+                {[
+                  { label: 'Required', value: total, color: '#374151', bg: '#F3F4F6' },
+                  { label: 'On File', value: verifiedDocs.length, color: '#059669', bg: '#D1FAE5' },
+                  { label: 'For Verification', value: pendingDocs.length, color: '#D97706', bg: '#FEF3C7' },
+                  { label: 'Missing', value: missingCount, color: '#DC2626', bg: '#FEE2E2' },
+                ].map(s => (
+                  <div key={s.label} className="rounded-lg p-3 text-center" style={{ backgroundColor: s.bg }}>
+                    <div className="text-xl font-bold" style={{ color: s.color }}>{s.value}</div>
+                    <div className="text-[11px] font-medium mt-0.5" style={{ color: s.color }}>{s.label}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="mb-1 flex justify-between text-xs text-gray-500">
+                <span>Compliance rate</span>
+                <span className="font-semibold text-gray-700">{pct}%</span>
+              </div>
+              <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
+                <div className="h-2 rounded-full bg-green-500 transition-all duration-700" style={{ width: `${pct}%` }} />
+              </div>
+              <p className="text-[10px] text-gray-400 mt-2">Based on verified (On File) documents only. Pending verification is not counted as compliant.</p>
+            </Card>
+            <Card title="On File Documents">
+              {verifiedDocs.length ? (
                 <div className="space-y-2">
-                  {compliedDocs.map((doc, i) => (
-                    <div key={doc.permit_document_id ?? i} className="flex items-center justify-between p-3.5 rounded-lg bg-green-50">
-                      <div className="flex items-center gap-3">
-                        <CheckCircle2 size={16} className="text-green-600 flex-shrink-0" />
-                        <div>
-                          <div className="text-sm font-medium text-gray-800">{doc.document_type}</div>
-                          {doc.file_name && <div className="text-xs text-gray-500">{doc.file_name}</div>}
-                          {doc.uploaded_at && <div className="text-xs text-gray-400">{formatDate(doc.uploaded_at)}</div>}
-                        </div>
-                      </div>
-                      <span className="text-xs font-semibold text-green-700">On file</span>
-                    </div>
+                  {verifiedDocs.map((doc, i) => (
+                    <DocRow key={doc.permit_document_id ?? i} doc={doc} canEdit={canEdit} onStatusChange={handleDocStatus} saving={savingDocTypeId === doc.document_type_id} />
                   ))}
                 </div>
               ) : (
                 <div className="text-center py-8">
                   <CheckCircle2 size={32} className="text-gray-300 mx-auto mb-2" />
-                  <p className="text-sm text-gray-400">No complied documents yet.</p>
+                  <p className="text-sm text-gray-400">No verified documents yet.</p>
                 </div>
               )}
             </Card>
@@ -253,43 +452,222 @@ export default function PermitDetailPage() {
 
       {tab === 'findings' && (
         <Card title="Permit Findings">
+          {/* Header */}
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-xs text-gray-500">
+              {findings.length > 0
+                ? `${openFindings.length} open · ${findings.length - openFindings.length} resolved`
+                : 'Record inspection issues that need to be corrected.'}
+            </p>
+            {canEdit && (
+              <button
+                onClick={openAddFinding}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-700 text-white hover:bg-blue-800 transition-colors"
+              >
+                <Plus size={12} /> Add Finding
+              </button>
+            )}
+          </div>
+
           {findings.length ? (
             <div className="space-y-3">
-              {findings.map(f => (
-                <div key={f.finding_id} className="p-4 bg-gray-50 rounded-lg">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        <span className={`text-xs font-medium px-2 py-0.5 rounded ${
-                          f.severity === 'Critical' ? 'bg-red-100 text-red-700' :
-                          f.severity === 'Major' ? 'bg-orange-100 text-orange-700' :
-                          'bg-yellow-100 text-yellow-700'
-                        }`}>{f.severity}</span>
-                        <span className={`text-xs px-2 py-0.5 rounded font-medium ${
-                          f.status === 'Open' ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'
-                        }`}>{f.status}</span>
+              {findings.map(f => {
+                const isOverdue = f.deadline_date && f.status === 'Open' && new Date(f.deadline_date) < new Date()
+                return (
+                  <div key={f.finding_id} className={`p-4 rounded-lg border ${isOverdue ? 'bg-red-50 border-red-200' : f.status === 'Resolved' ? 'bg-gray-50 border-gray-100 opacity-70' : 'bg-white border-gray-200'}`}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex-1">
+                        <div className="flex flex-wrap items-center gap-2 mb-2">
+                          <span className={`text-xs font-medium px-2 py-0.5 rounded ${
+                            f.severity === 'Critical' ? 'bg-red-100 text-red-700' :
+                            f.severity === 'Major'    ? 'bg-orange-100 text-orange-700' :
+                                                        'bg-yellow-100 text-yellow-700'
+                          }`}>{f.severity}</span>
+                          <span className={`text-xs px-2 py-0.5 rounded font-medium ${
+                            f.status === 'Open' ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'
+                          }`}>{f.status}</span>
+                          {f.warning_level && (
+                            <span className={`text-xs px-2 py-0.5 rounded font-medium ${
+                              f.warning_level === 'Final Warning'  ? 'bg-red-100 text-red-700' :
+                              f.warning_level === 'Second Warning' ? 'bg-orange-100 text-orange-700' :
+                                                                     'bg-yellow-100 text-yellow-700'
+                            }`}>{f.warning_level}</span>
+                          )}
+                          {isOverdue && <span className="text-xs px-2 py-0.5 rounded font-medium bg-red-200 text-red-800">Overdue</span>}
+                        </div>
+                        <div className="text-sm font-medium text-gray-800">{f.description}</div>
+                        <div className="text-xs text-gray-500 mt-1 flex flex-wrap gap-3">
+                          {f.reported_by && <span>Reported by {f.reported_by}</span>}
+                          {f.reported_at && <span>{formatDate(f.reported_at)}</span>}
+                          {f.deadline_date && (
+                            <span className={isOverdue ? 'text-red-600 font-semibold' : ''}>
+                              Deadline: {formatDate(f.deadline_date)}
+                            </span>
+                          )}
+                        </div>
+                        {f.resolution_notes && (
+                          <div className="text-xs text-gray-500 mt-1.5 italic border-t border-gray-200 pt-1.5">{f.resolution_notes}</div>
+                        )}
                       </div>
-                      <div className="text-sm font-medium text-gray-800">{f.description}</div>
-                      <div className="text-xs text-gray-500 mt-1">
-                        {f.reported_by ? `Reported by ${f.reported_by}` : ''}{f.reported_by && f.reported_at ? ' · ' : ''}{formatDate(f.reported_at)}
-                      </div>
-                      {f.resolution_notes && <div className="text-xs text-gray-500 mt-1.5 italic border-t border-gray-200 pt-1.5">{f.resolution_notes}</div>}
+                      {canEdit && f.status === 'Open' && (
+                        <div className="flex items-center gap-1 flex-shrink-0">
+                          <button
+                            onClick={() => openEditFinding(f)}
+                            className="p-1.5 rounded text-gray-400 hover:text-blue-700 hover:bg-blue-50 transition-colors"
+                            title="Edit"
+                          >
+                            <Pencil size={13} />
+                          </button>
+                          <button
+                            onClick={() => { setResolveModal(f); setResolveNotes('') }}
+                            className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-green-700 text-white hover:bg-green-800 transition-colors"
+                          >
+                            Resolve
+                          </button>
+                        </div>
+                      )}
                     </div>
-                    {canEdit && f.status === 'Open' && (
-                      <Button variant="secondary" size="sm" onClick={() => permitService.resolveFinding(f.finding_id)}>Resolve</Button>
-                    )}
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           ) : (
-            <div className="text-center py-8">
+            <div className="text-center py-10">
               <AlertTriangle size={32} className="text-gray-300 mx-auto mb-2" />
               <p className="text-sm text-gray-400">No findings recorded for this permit.</p>
+              {canEdit && (
+                <button onClick={openAddFinding} className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-lg text-white bg-blue-700 hover:bg-blue-800 transition-colors">
+                  <Plus size={14} /> Add First Finding
+                </button>
+              )}
             </div>
           )}
         </Card>
       )}
     </div>
+
+    {/* Add / Edit Finding Modal */}
+    {findingModal !== null && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+        <div className="bg-white rounded-xl shadow-xl w-full max-w-md mx-4 p-6">
+          <div className="flex items-center justify-between mb-5">
+            <h3 className="text-sm font-semibold text-gray-800">
+              {findingModal === 'add' ? 'Record New Finding' : 'Edit Finding'}
+            </h3>
+            <button onClick={() => setFindingModal(null)} className="p-1 rounded text-gray-400 hover:text-gray-600 hover:bg-gray-100">
+              <X size={15} />
+            </button>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1">Description <span className="text-red-500">*</span></label>
+              <textarea
+                rows={3}
+                value={findingForm.description}
+                onChange={e => setFindingForm(f => ({ ...f, description: e.target.value }))}
+                placeholder="Describe the issue or violation found…"
+                className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Severity <span className="text-red-500">*</span></label>
+                <div className="relative">
+                  <select
+                    value={findingForm.severity}
+                    onChange={e => setFindingForm(f => ({ ...f, severity: e.target.value }))}
+                    className="w-full pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white appearance-none"
+                  >
+                    <option value="Minor">Minor</option>
+                    <option value="Major">Major</option>
+                    <option value="Critical">Critical</option>
+                  </select>
+                  <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Warning Level</label>
+                <div className="relative">
+                  <select
+                    value={findingForm.warning_level}
+                    onChange={e => setFindingForm(f => ({ ...f, warning_level: e.target.value }))}
+                    className="w-full pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white appearance-none"
+                  >
+                    <option value="">None</option>
+                    <option value="First Warning">First Warning</option>
+                    <option value="Second Warning">Second Warning</option>
+                    <option value="Final Warning">Final Warning</option>
+                  </select>
+                  <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1">Deadline to Correct</label>
+              <input
+                type="date"
+                value={findingForm.deadline_date}
+                onChange={e => setFindingForm(f => ({ ...f, deadline_date: e.target.value }))}
+                className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 mt-6">
+            <button onClick={() => setFindingModal(null)} className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 font-medium">
+              Cancel
+            </button>
+            <button
+              disabled={!findingForm.description.trim() || addFindingMutation.isPending || editFindingMutation.isPending}
+              onClick={submitFinding}
+              className="px-4 py-2 text-sm rounded-lg bg-blue-700 text-white hover:bg-blue-800 disabled:opacity-50 font-medium"
+            >
+              {(addFindingMutation.isPending || editFindingMutation.isPending) ? 'Saving…' : findingModal === 'add' ? 'Record Finding' : 'Save Changes'}
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {/* Resolve Finding Modal */}
+    {resolveModal && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+        <div className="bg-white rounded-xl shadow-xl w-full max-w-sm mx-4 p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-semibold text-gray-800">Resolve Finding</h3>
+            <button onClick={() => setResolveModal(null)} className="p-1 rounded text-gray-400 hover:text-gray-600 hover:bg-gray-100">
+              <X size={15} />
+            </button>
+          </div>
+          <p className="text-xs text-gray-600 mb-4 bg-gray-50 rounded p-3">{resolveModal.description}</p>
+          <div>
+            <label className="block text-xs font-semibold text-gray-600 mb-1">Resolution Notes <span className="text-gray-400 font-normal">(optional)</span></label>
+            <textarea
+              rows={3}
+              value={resolveNotes}
+              onChange={e => setResolveNotes(e.target.value)}
+              placeholder="Describe how the issue was corrected…"
+              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-400 resize-none"
+            />
+          </div>
+          <div className="flex justify-end gap-2 mt-5">
+            <button onClick={() => setResolveModal(null)} className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 font-medium">
+              Cancel
+            </button>
+            <button
+              disabled={resolveMutation.isPending}
+              onClick={() => resolveMutation.mutate({ findingId: resolveModal.finding_id, notes: resolveNotes })}
+              className="px-4 py-2 text-sm rounded-lg bg-green-700 text-white hover:bg-green-800 disabled:opacity-50 font-medium"
+            >
+              {resolveMutation.isPending ? 'Saving…' : 'Mark as Resolved'}
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   )
 }
