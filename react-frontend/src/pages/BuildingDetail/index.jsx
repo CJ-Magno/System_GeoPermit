@@ -32,14 +32,14 @@ function Field({ label, value }) {
 
 function TabBar({ tabs, active, onSelect }) {
   return (
-    <div className="flex gap-1 bg-white rounded-2xl border border-gray-100 shadow-sm p-1.5 overflow-x-auto">
+    <div className="flex gap-1 bg-gray-50 rounded-lg border border-gray-200 p-1 overflow-x-auto">
       {tabs.map(({ key, label, icon: Icon }) => (
         <button
           key={key}
           onClick={() => onSelect(key)}
-          className={`flex items-center gap-1.5 px-3.5 py-2 text-xs rounded-xl font-medium whitespace-nowrap transition-all ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md font-medium whitespace-nowrap transition-all ${
             active === key
-              ? 'bg-blue-600 text-white shadow-sm'
+              ? 'bg-blue-700 text-white'
               : 'text-gray-500 hover:bg-gray-100 hover:text-gray-700'
           }`}
         >
@@ -70,15 +70,15 @@ export default function BuildingDetailPage() {
       <Card>
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center flex-shrink-0">
-              <Building2 size={22} className="text-blue-600" />
+            <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center flex-shrink-0">
+              <Building2 size={20} className="text-blue-700" />
             </div>
             <div>
               <div className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-0.5">{building.building_code}</div>
-              <h2 className="text-lg font-bold text-[#0F172A]">{building.building_name}</h2>
+              <h2 className="text-lg font-semibold text-gray-900">{building.building_name}</h2>
               <div className="flex flex-wrap items-center gap-2 mt-1.5">
                 <StatusBadge status={building.building_status} />
-                {building.building_type && <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">{building.building_type}</span>}
+                {building.building_type && <span className="text-xs text-gray-600 bg-gray-100 px-2 py-0.5 rounded">{building.building_type}</span>}
                 {building.barangay_name && (
                   <span className="flex items-center gap-1 text-xs text-gray-500">
                     <MapPin size={11} />{building.barangay_name}
@@ -119,7 +119,7 @@ export default function BuildingDetailPage() {
       {tab === 'location' && (
         <Card title="Location & Coordinates">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div style={{ height: 300, borderRadius: 12, overflow: 'hidden' }}>
+            <div style={{ height: 300, borderRadius: 8, overflow: 'hidden' }}>
               {building.latitude ? (
                 <BaseMap center={[building.latitude, building.longitude]} zoom={15}>
                   <BuildingMarker building={building} />
@@ -146,9 +146,9 @@ export default function BuildingDetailPage() {
           {building.permits?.length ? (
             <div className="space-y-2">
               {building.permits.map(p => (
-                <div key={p.permit_id} className="flex items-center justify-between p-3.5 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors">
+                <div key={p.permit_id} className="flex items-center justify-between p-3.5 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
                   <div>
-                    <Link to={`/permits/${p.permit_id}`} className="text-sm font-semibold text-blue-600 hover:underline">{p.permit_number}</Link>
+                    <Link to={`/permits/${p.permit_id}`} className="text-sm font-medium text-blue-700 hover:underline">{p.permit_number}</Link>
                     <div className="text-xs text-gray-500 mt-0.5">{p.permit_type} · Issued {formatDate(p.issue_date)}</div>
                   </div>
                   <StatusBadge status={p.permit_status} />
@@ -172,7 +172,7 @@ export default function BuildingDetailPage() {
           {building.hazard_assessments?.length ? (
             <div className="space-y-3">
               {building.hazard_assessments.map(h => (
-                <div key={h.hazard_assessment_id} className="flex items-start justify-between p-4 bg-gray-50 rounded-xl">
+                <div key={h.hazard_assessment_id} className="flex items-start justify-between p-4 bg-gray-50 rounded-lg">
                   <div>
                     <div className="text-sm font-semibold text-gray-800">{h.hazard_type}</div>
                     <div className="text-xs text-gray-500 mt-0.5">{h.dataset_name}{h.assessment_date ? ` · ${formatDate(h.assessment_date)}` : ''}</div>
@@ -196,14 +196,14 @@ export default function BuildingDetailPage() {
           {building.landscape_features?.length ? (
             <div className="space-y-3">
               {building.landscape_features.map(l => (
-                <div key={l.assessment_id} className="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
+                <div key={l.assessment_id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
                   <div>
                     <div className="text-sm font-semibold text-gray-800">{l.feature_name}</div>
                     <div className="text-xs text-gray-500">{l.feature_type}</div>
                     {l.assessment_notes && <div className="text-xs text-gray-400 mt-0.5">{l.assessment_notes}</div>}
                   </div>
                   {l.distance_m != null && (
-                    <span className="text-xs font-medium text-gray-600 bg-gray-200 px-2.5 py-1 rounded-full">{l.distance_m} m</span>
+                    <span className="text-xs font-medium text-gray-600 bg-gray-100 px-2.5 py-1 rounded">{l.distance_m} m</span>
                   )}
                 </div>
               ))}
@@ -223,7 +223,7 @@ export default function BuildingDetailPage() {
             <div className="space-y-3">
               {building.activity_logs.map(log => (
                 <div key={log.log_id} className="flex items-start gap-3 text-sm">
-                  <div className="w-2 h-2 rounded-full bg-blue-500 mt-1.5 flex-shrink-0" />
+                  <div className="w-2 h-2 rounded-full bg-blue-600 mt-1.5 flex-shrink-0" />
                   <div>
                     <span className="font-medium text-gray-800">{log.user_name || 'System'}</span>
                     <span className="text-gray-500"> — {log.action}</span>

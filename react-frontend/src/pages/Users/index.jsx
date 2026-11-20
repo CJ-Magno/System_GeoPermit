@@ -230,16 +230,16 @@ export default function UsersPage() {
         return (
           <div className="flex items-center gap-3">
             <div
-              className="w-9 h-9 rounded-xl text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-sm"
+              className="w-9 h-9 rounded-lg text-white text-xs font-bold flex items-center justify-center shrink-0"
               style={{ backgroundColor: color }}
             >
               {initials(name)}
             </div>
             <div>
-              <div className="text-sm font-semibold text-[#263746] flex items-center gap-1.5">
+              <div className="text-sm font-medium text-gray-800 flex items-center gap-1.5">
                 {name}
                 {isSelf(r) && (
-                  <span className="text-[10px] font-bold text-blue-600 bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded-full">You</span>
+                  <span className="text-[10px] font-medium text-blue-700 bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded">You</span>
                 )}
               </div>
               <div className="text-xs text-gray-400 mt-0.5">{r.email}</div>
@@ -254,7 +254,7 @@ export default function UsersPage() {
       render: r => {
         const s = ROLE_STYLES[r.role_name] || { bg: '#F1F5F9', text: '#475569', dot: '#94A3B8' }
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: s.bg, color: s.text }}>
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium" style={{ backgroundColor: s.bg, color: s.text }}>
             <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: s.dot }} />
             {r.role_name}
           </span>
@@ -265,10 +265,10 @@ export default function UsersPage() {
       key: 'is_active',
       label: 'Status',
       render: r => (
-        <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${
-          r.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'
+        <span className={`inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded ${
+          r.is_active ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-500'
         }`}>
-          <span className={`w-1.5 h-1.5 rounded-full ${r.is_active ? 'bg-emerald-500' : 'bg-gray-400'}`} />
+          <span className={`w-1.5 h-1.5 rounded-full ${r.is_active ? 'bg-green-500' : 'bg-gray-400'}`} />
           {r.is_active ? 'Active' : 'Inactive'}
         </span>
       ),
@@ -278,13 +278,13 @@ export default function UsersPage() {
       key: 'actions', label: '',
       render: r => (
         <div className="flex items-center justify-end gap-1">
-          <button onClick={() => setFormUser(r)} className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors" title="Edit user">
+          <button onClick={() => setFormUser(r)} className="p-1.5 rounded-md text-gray-400 hover:text-blue-700 hover:bg-blue-50 transition-colors" title="Edit user">
             <Pencil size={14} />
           </button>
           {!isSelf(r) && (
             r.is_active
-              ? <button onClick={() => setStatusUser(r)} className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors" title="Deactivate"><UserX size={14} /></button>
-              : <button onClick={() => setStatusUser(r)} className="p-1.5 rounded-lg text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors" title="Reactivate"><UserCheck size={14} /></button>
+              ? <button onClick={() => setStatusUser(r)} className="p-1.5 rounded-md text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors" title="Deactivate"><UserX size={14} /></button>
+              : <button onClick={() => setStatusUser(r)} className="p-1.5 rounded-md text-gray-400 hover:text-green-700 hover:bg-green-50 transition-colors" title="Reactivate"><UserCheck size={14} /></button>
           )}
         </div>
       ),
@@ -293,24 +293,22 @@ export default function UsersPage() {
 
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        {/* Navy header matching design system */}
-        <div className="flex items-center justify-between px-5 py-4" style={{ background: 'linear-gradient(135deg,#123B5D 0%,#1976A5 100%)' }}>
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'rgba(255,255,255,0.15)' }}>
-              <Users size={15} className="text-blue-200" />
+            <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center">
+              <Users size={15} className="text-gray-600" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-white">System Users</h2>
-              <p className="text-[10px] text-blue-300 mt-0.5">
+              <h2 className="text-sm font-semibold text-gray-800">System Users</h2>
+              <p className="text-xs text-gray-400 mt-0.5">
                 {(users?.data || users || []).length} account{(users?.data || users || []).length !== 1 ? 's' : ''}
               </p>
             </div>
           </div>
           <button
             onClick={() => setFormUser(null)}
-            className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-xl text-white transition-all hover:opacity-90 active:scale-[0.97]"
-            style={{ background: 'linear-gradient(135deg,#1976A5,#145C82)', boxShadow: '0 3px 10px rgba(25,118,165,0.45)' }}
+            className="flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-lg text-white bg-blue-700 hover:bg-blue-800 transition-colors"
           >
             <Plus size={14} /> Add User
           </button>

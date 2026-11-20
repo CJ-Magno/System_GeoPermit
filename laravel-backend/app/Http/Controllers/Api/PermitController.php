@@ -62,10 +62,27 @@ class PermitController extends Controller
 
     public function store(StorePermitRequest $request): JsonResponse
     {
+        $validated = $request->validated();
+        $documentIds = $validated['documents'] ?? [];
+        unset($validated['documents']);
+
         $permit = Permit::create(array_merge(
-            $request->validated(),
+            $validated,
             ['recorded_by' => $request->user()->user_id]
         ));
+
+        if ($documentIds) {
+            $now = now();
+            $permit->documents()->createMany(
+                array_map(fn ($id) => [
+                    'document_type_id'    => $id,
+                    'verification_status' => 'On File',
+                    'date_submitted'      => $now,
+                    'uploaded_by'         => $request->user()->user_id,
+                    'uploaded_at'         => $now,
+                ], $documentIds)
+            );
+        }
 
         $permit->load(['building', 'permitType', 'permitStatus']);
 

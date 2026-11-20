@@ -27,6 +27,8 @@ class StoreBuildingRequest extends FormRequest
             'longitude'          => ['nullable', 'numeric', 'between:-180,180'],
             'elevation_m'        => ['nullable', 'numeric'],
             'coordinate_source'  => ['nullable', 'string', 'max:50'],
+            'documents'          => ['nullable', 'array'],
+            'documents.*'        => ['integer', 'exists:document_types,document_type_id'],
         ];
     }
 }

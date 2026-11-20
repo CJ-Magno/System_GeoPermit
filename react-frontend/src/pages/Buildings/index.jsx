@@ -42,11 +42,11 @@ export default function BuildingsPage() {
       label: 'Building',
       render: r => (
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center shrink-0">
-            <Building2 size={16} className="text-blue-600" />
+          <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center shrink-0">
+            <Building2 size={15} className="text-blue-700" />
           </div>
           <div>
-            <Link to={`/buildings/${r.building_id}`} className="text-sm font-semibold text-blue-600 hover:text-blue-700 hover:underline">
+            <Link to={`/buildings/${r.building_id}`} className="text-sm font-medium text-blue-700 hover:underline">
               {r.building_name}
             </Link>
             <div className="text-[11px] text-gray-400 font-mono mt-0.5">{r.building_code}</div>
@@ -76,11 +76,11 @@ export default function BuildingsPage() {
       key: 'actions', label: '',
       render: r => (
         <div className="flex items-center gap-1">
-          <Link to={`/buildings/${r.building_id}`} className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors" title="View">
+          <Link to={`/buildings/${r.building_id}`} className="p-1.5 rounded-md text-gray-400 hover:text-blue-700 hover:bg-blue-50 transition-colors" title="View">
             <Eye size={14} />
           </Link>
           {canEdit && (
-            <Link to={`/buildings/${r.building_id}/edit`} className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors" title="Edit">
+            <Link to={`/buildings/${r.building_id}/edit`} className="p-1.5 rounded-md text-gray-400 hover:text-blue-700 hover:bg-blue-50 transition-colors" title="Edit">
               <Pencil size={14} />
             </Link>
           )}
@@ -91,47 +91,32 @@ export default function BuildingsPage() {
 
   return (
     <div className="space-y-5">
-      {/* Hero stat banner */}
-      <div className="rounded-2xl overflow-hidden shadow-sm" style={{ background: 'linear-gradient(135deg,#123B5D 0%,#1976A5 100%)' }}>
-        <div className="px-6 py-5 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl flex items-center justify-center shadow-lg flex-shrink-0"
-              style={{ background: 'linear-gradient(135deg,#1976A5,#145C82)', boxShadow: '0 8px 20px rgba(25,118,165,0.4)' }}>
-              <Building2 size={26} className="text-white" strokeWidth={1.75} />
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center">
+              <Building2 size={15} className="text-gray-600" />
             </div>
             <div>
-              <div className="text-4xl font-extrabold text-white leading-none">
-                {total !== null ? total : '—'}
-              </div>
-              <div className="text-sm font-semibold text-blue-200 mt-1">Total Public Buildings</div>
-              <div className="text-xs text-blue-300/70 mt-0.5">Municipality-wide · Records grouped by barangay</div>
+              <h2 className="text-sm font-semibold text-gray-800">Building Records</h2>
+              {total !== null && (
+                <p className="text-xs text-gray-400 mt-0.5">{total} record{total !== 1 ? 's' : ''} municipality-wide</p>
+              )}
             </div>
           </div>
           {canEdit && (
             <Link
               to="/buildings/new"
-              className="flex items-center gap-1.5 px-5 py-2.5 text-sm font-semibold rounded-xl text-white transition-all hover:opacity-90 active:scale-[0.97] flex-shrink-0"
-              style={{ background: 'linear-gradient(135deg,#1976A5,#145C82)', boxShadow: '0 4px 14px rgba(25,118,165,0.45)' }}
+              className="flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-lg text-white bg-blue-700 hover:bg-blue-800 transition-colors"
             >
-              <Plus size={16} /> Add Building
+              <Plus size={15} /> Add Building
             </Link>
-          )}
-        </div>
-      </div>
-
-      {/* Records table */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        {/* Section header */}
-        <div className="flex items-center gap-3 px-5 py-3.5 border-b border-gray-100" style={{ background: 'linear-gradient(to right,#F8FAFC,#ffffff)' }}>
-          <Building2 size={15} className="text-blue-600" />
-          <h2 className="text-sm font-bold text-[#263746]">Building Records</h2>
-          {total !== null && (
-            <span className="ml-auto text-xs font-semibold text-gray-400">{total} record{total !== 1 ? 's' : ''}</span>
           )}
         </div>
 
         {/* Filters */}
-        <div className="px-5 py-3.5 border-b border-gray-50 flex flex-wrap gap-3">
+        <div className="px-5 py-3 border-b border-gray-100 flex flex-wrap gap-3 bg-gray-50">
           <div className="relative flex-1 min-w-48">
             <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
@@ -140,14 +125,14 @@ export default function BuildingsPage() {
               value={search}
               onChange={e => setSearch(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && setParam('search', search)}
-              className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-400"
+              className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 bg-white"
             />
           </div>
           <div className="relative">
             <select
               value={barangayId}
               onChange={e => setParam('barangay_id', e.target.value)}
-              className="pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-400 bg-white appearance-none"
+              className="pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white appearance-none"
             >
               <option value="">All barangays</option>
               {lookups?.barangays?.map(b => <option key={b.barangay_id} value={b.barangay_id}>{b.barangay_name}</option>)}
@@ -158,7 +143,7 @@ export default function BuildingsPage() {
             <select
               value={typeId}
               onChange={e => setParam('building_type_id', e.target.value)}
-              className="pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-400 bg-white appearance-none"
+              className="pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white appearance-none"
             >
               <option value="">All types</option>
               {lookups?.building_types?.map(t => <option key={t.building_type_id} value={t.building_type_id}>{t.type_name}</option>)}

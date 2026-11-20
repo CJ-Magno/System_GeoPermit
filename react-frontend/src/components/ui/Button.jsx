@@ -1,26 +1,19 @@
 export default function Button({ children, variant = 'primary', size = 'md', className = '', ...props }) {
-  const base = 'inline-flex items-center gap-1.5 font-semibold rounded-xl transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-1 select-none'
+  const base = 'inline-flex items-center gap-1.5 font-medium rounded-lg transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-offset-1 select-none'
   const variants = {
-    primary:   'text-white hover:opacity-90 active:scale-[0.97] focus:ring-[#1976A5]',
-    secondary: 'text-white hover:opacity-90 active:scale-[0.97] focus:ring-[#1976A5]',
-    danger:    'bg-red-600 text-white hover:bg-red-700 active:scale-[0.97] focus:ring-red-500',
-    ghost:     'text-gray-600 hover:bg-gray-100 active:scale-[0.97] focus:ring-gray-400',
-  }
-  const variantStyles = {
-    primary:   { background: 'linear-gradient(135deg,#123B5D,#1976A5)', boxShadow: '0 2px 8px rgba(18,59,93,0.35)' },
-    secondary: { background: 'linear-gradient(135deg,#1976A5,#145C82)', boxShadow: '0 2px 8px rgba(25,118,165,0.30)' },
-    danger:    {},
-    ghost:     {},
+    primary:   'bg-blue-700 text-white hover:bg-blue-800 active:bg-blue-900 focus:ring-blue-600 disabled:opacity-50',
+    secondary: 'bg-gray-700 text-white hover:bg-gray-800 active:bg-gray-900 focus:ring-gray-500 disabled:opacity-50',
+    danger:    'bg-red-600 text-white hover:bg-red-700 active:bg-red-800 focus:ring-red-500 disabled:opacity-50',
+    ghost:     'text-gray-600 hover:bg-gray-100 active:bg-gray-200 focus:ring-gray-400 disabled:opacity-50',
   }
   const sizes = {
     sm: 'px-3 py-1.5 text-xs',
-    md: 'px-4 py-2.5 text-sm',
-    lg: 'px-5 py-3 text-sm',
+    md: 'px-4 py-2 text-sm',
+    lg: 'px-5 py-2.5 text-sm',
   }
   return (
     <button
-      className={`${base} ${variants[variant]} ${sizes[size]} ${props.disabled ? 'opacity-50 cursor-not-allowed' : ''} ${className}`}
-      style={variantStyles[variant]}
+      className={`${base} ${variants[variant]} ${sizes[size]} ${className}`}
       {...props}
     >
       {children}
