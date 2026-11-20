@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateBuildingRequest;
 use App\Http\Resources\BuildingResource;
 use App\Models\Building;
 use App\Models\BuildingActivityLog;
+use App\Models\BuildingLandscapeFeature;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -157,6 +158,37 @@ class BuildingController extends Controller
         $building->delete();
 
         return $this->success(null, 'Building deleted successfully.');
+    }
+
+    public function storeLandscape(Request $request, int $buildingId): JsonResponse
+    {
+        $building = Building::find($buildingId);
+        if (! $building) {
+            return $this->notFound('Building not found.');
+        }
+
+        $data = $request->validate([
+            'feature_name'     => 'required|string|max:255',
+            'feature_type'     => 'required|string|max:100',
+            'distance_m'       => 'nullable|numeric|min:0',
+            'assessment_notes' => 'nullable|string|max:1000',
+        ]);
+
+        $feature = BuildingLandscapeFeature::create(array_merge($data, ['building_id' => $buildingId]));
+
+        return $this->created($feature, 'Landscape feature added.');
+    }
+
+    public function destroyLandscape(Request $request, int $buildingId, int $featureId): JsonResponse
+    {
+        $feature = BuildingLandscapeFeature::where('building_id', $buildingId)->find($featureId);
+        if (! $feature) {
+            return $this->notFound('Feature not found.');
+        }
+
+        $feature->delete();
+
+        return $this->success(null, 'Landscape feature removed.');
     }
 
     public function geojson(): JsonResponse
