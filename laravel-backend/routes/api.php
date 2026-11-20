@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\LookupController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PermitController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\SystemLogController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -103,6 +104,11 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::get('reports',                     [ReportController::class, 'index'])->name('reports.index');
         Route::post('reports',                    [ReportController::class, 'generate'])->name('reports.generate');
         Route::get('reports/{report}/download',   [ReportController::class, 'download'])->name('reports.download');
+
+        // -------------------------------------------------------------------------
+        // System Log
+        // -------------------------------------------------------------------------
+        Route::get('system-log', [SystemLogController::class, 'index'])->name('system-log.index');
 
         // -------------------------------------------------------------------------
         // Notifications

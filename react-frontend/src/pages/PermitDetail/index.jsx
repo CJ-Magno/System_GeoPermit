@@ -28,31 +28,38 @@ function Field({ label, value }) {
 }
 
 function DocRow({ doc, pending = false }) {
+  // "pending" prop = document type exists in lookups but no record submitted yet (fully missing)
   if (pending) {
     return (
       <div className="flex items-center justify-between p-3.5 rounded-lg bg-red-50 border border-red-100">
-        <div className="text-sm text-red-700">{doc.document_name}</div>
-        <span className="text-xs font-semibold text-red-500">Not yet submitted</span>
+        <div className="flex items-center gap-3">
+          <XCircle size={16} className="text-red-500 flex-shrink-0" />
+          <div className="text-sm text-red-700">{doc.document_name}</div>
+        </div>
+        <span className="text-xs font-semibold text-red-600">Not Submitted</span>
       </div>
     )
   }
-  const present = doc.is_present ?? false
+  // verification_status drives the visual state
+  const vs = doc.verification_status || 'Pending'
+  const isVerified = vs === 'On File'
+  const isPending  = !isVerified && vs !== 'Rejected' && vs !== 'Revoked'
+  const cfg = isVerified
+    ? { bg: 'bg-green-50', icon: <CheckCircle2 size={16} className="text-green-600 flex-shrink-0" />, label: 'On File', labelClass: 'text-green-700' }
+    : isPending
+      ? { bg: 'bg-amber-50 border border-amber-100', icon: <Circle size={16} className="text-amber-500 flex-shrink-0" />, label: 'For Verification', labelClass: 'text-amber-700' }
+      : { bg: 'bg-red-50', icon: <XCircle size={16} className="text-red-500 flex-shrink-0" />, label: vs, labelClass: 'text-red-600' }
   return (
-    <div className={`flex items-center justify-between p-3.5 rounded-lg ${present ? 'bg-green-50' : 'bg-red-50'}`}>
+    <div className={`flex items-center justify-between p-3.5 rounded-lg ${cfg.bg}`}>
       <div className="flex items-center gap-3">
-        {present
-          ? <CheckCircle2 size={16} className="text-green-600 flex-shrink-0" />
-          : <XCircle size={16} className="text-red-500 flex-shrink-0" />
-        }
+        {cfg.icon}
         <div>
           <div className="text-sm font-medium text-gray-800">{doc.document_type}</div>
           {doc.file_name && <div className="text-xs text-gray-500">{doc.file_name}</div>}
           {doc.uploaded_at && <div className="text-xs text-gray-400">{formatDate(doc.uploaded_at)}</div>}
         </div>
       </div>
-      <span className={`text-xs font-semibold ${present ? 'text-green-700' : 'text-red-600'}`}>
-        {present ? 'On file' : 'Missing'}
-      </span>
+      <span className={`text-xs font-semibold ${cfg.labelClass}`}>{cfg.label}</span>
     </div>
   )
 }
@@ -165,7 +172,9 @@ export default function PermitDetailPage() {
           const t = allDocTypes.find(t => t.document_type_id === d.document_type_id)
           return t && !t.is_required
         })
-        const complied = requiredTypes.filter(t => submittedMap[t.document_type_id])
+        // Only count 'On File' (verified) documents as fully complied
+        const complied = requiredTypes.filter(t => submittedMap[t.document_type_id]?.is_present)
+        const pendingVerif = requiredTypes.filter(t => submittedMap[t.document_type_id]?.is_pending)
         return (
           <Card title="Required Documents Checklist">
             <div className="flex items-center justify-between mb-4">
@@ -173,9 +182,10 @@ export default function PermitDetailPage() {
                 Based on Bongabong MEO Citizens Charter — Building Permit requirements.
               </p>
               {requiredTypes.length > 0 && (
-                <span className="text-xs font-semibold text-gray-600">
-                  <span className="text-green-700">{complied.length}</span>/{requiredTypes.length} complied
-                </span>
+                <div className="flex items-center gap-3 text-xs font-semibold">
+                  <span><span className="text-green-700">{complied.length}</span>/{requiredTypes.length} on file</span>
+                  {pendingVerif.length > 0 && <span className="text-amber-600">{pendingVerif.length} pending</span>}
+                </div>
               )}
             </div>
             {requiredTypes.length > 0 ? (
@@ -209,14 +219,43 @@ export default function PermitDetailPage() {
       })()}
 
       {tab === 'compliance' && (() => {
-        const compliedDocs = (permit.documents || []).filter(d => d.is_present && d.document_type)
+        const allDocTypes = lookups?.document_types || []
+        const requiredTypes = allDocTypes.filter(d => d.is_required)
+        const submittedMap = Object.fromEntries((permit.documents || []).map(d => [d.document_type_id, d]))
+        const verifiedDocs = (permit.documents || []).filter(d => d.is_present)
+        const pendingDocs  = (permit.documents || []).filter(d => d.is_pending)
+        const missingCount = requiredTypes.filter(t => !submittedMap[t.document_type_id]).length
+        const total = requiredTypes.length
+        const pct = total ? Math.round((verifiedDocs.length / total) * 100) : 0
         return (
           <>
-            <Card title="Complied Documents">
-              <p className="text-xs text-gray-500 mb-4">Documents that have been submitted and are on file for this permit.</p>
-              {compliedDocs.length ? (
+            <Card title="Compliance Summary">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-5">
+                {[
+                  { label: 'Required', value: total, color: '#374151', bg: '#F3F4F6' },
+                  { label: 'On File', value: verifiedDocs.length, color: '#059669', bg: '#D1FAE5' },
+                  { label: 'For Verification', value: pendingDocs.length, color: '#D97706', bg: '#FEF3C7' },
+                  { label: 'Missing', value: missingCount, color: '#DC2626', bg: '#FEE2E2' },
+                ].map(s => (
+                  <div key={s.label} className="rounded-lg p-3 text-center" style={{ backgroundColor: s.bg }}>
+                    <div className="text-xl font-bold" style={{ color: s.color }}>{s.value}</div>
+                    <div className="text-[11px] font-medium mt-0.5" style={{ color: s.color }}>{s.label}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="mb-1 flex justify-between text-xs text-gray-500">
+                <span>Compliance rate</span>
+                <span className="font-semibold text-gray-700">{pct}%</span>
+              </div>
+              <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
+                <div className="h-2 rounded-full bg-green-500 transition-all duration-700" style={{ width: `${pct}%` }} />
+              </div>
+              <p className="text-[10px] text-gray-400 mt-2">Based on verified (On File) documents only. Pending verification is not counted as compliant.</p>
+            </Card>
+            <Card title="On File Documents">
+              {verifiedDocs.length ? (
                 <div className="space-y-2">
-                  {compliedDocs.map((doc, i) => (
+                  {verifiedDocs.map((doc, i) => (
                     <div key={doc.permit_document_id ?? i} className="flex items-center justify-between p-3.5 rounded-lg bg-green-50">
                       <div className="flex items-center gap-3">
                         <CheckCircle2 size={16} className="text-green-600 flex-shrink-0" />
@@ -226,14 +265,14 @@ export default function PermitDetailPage() {
                           {doc.uploaded_at && <div className="text-xs text-gray-400">{formatDate(doc.uploaded_at)}</div>}
                         </div>
                       </div>
-                      <span className="text-xs font-semibold text-green-700">On file</span>
+                      <span className="text-xs font-semibold text-green-700">On File</span>
                     </div>
                   ))}
                 </div>
               ) : (
                 <div className="text-center py-8">
                   <CheckCircle2 size={32} className="text-gray-300 mx-auto mb-2" />
-                  <p className="text-sm text-gray-400">No complied documents yet.</p>
+                  <p className="text-sm text-gray-400">No verified documents yet.</p>
                 </div>
               )}
             </Card>
@@ -267,34 +306,51 @@ export default function PermitDetailPage() {
         <Card title="Permit Findings">
           {findings.length ? (
             <div className="space-y-3">
-              {findings.map(f => (
-                <div key={f.finding_id} className="p-4 bg-gray-50 rounded-lg">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        <span className={`text-xs font-medium px-2 py-0.5 rounded ${
-                          f.severity === 'Critical' ? 'bg-red-100 text-red-700' :
-                          f.severity === 'Major' ? 'bg-orange-100 text-orange-700' :
-                          'bg-yellow-100 text-yellow-700'
-                        }`}>{f.severity}</span>
-                        <span className={`text-xs px-2 py-0.5 rounded font-medium ${
-                          f.status === 'Open' ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'
-                        }`}>{f.status}</span>
+              {findings.map(f => {
+                const isOverdue = f.deadline_date && f.status === 'Open' && new Date(f.deadline_date) < new Date()
+                return (
+                  <div key={f.finding_id} className={`p-4 rounded-lg border ${isOverdue ? 'bg-red-50 border-red-200' : 'bg-gray-50 border-gray-200'}`}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex-1">
+                        <div className="flex flex-wrap items-center gap-2 mb-2">
+                          <span className={`text-xs font-medium px-2 py-0.5 rounded ${
+                            f.severity === 'Critical' ? 'bg-red-100 text-red-700' :
+                            f.severity === 'Major' ? 'bg-orange-100 text-orange-700' :
+                            'bg-yellow-100 text-yellow-700'
+                          }`}>{f.severity}</span>
+                          <span className={`text-xs px-2 py-0.5 rounded font-medium ${
+                            f.status === 'Open' ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'
+                          }`}>{f.status}</span>
+                          {f.warning_level && (
+                            <span className={`text-xs px-2 py-0.5 rounded font-medium ${
+                              f.warning_level === 'Final Warning' ? 'bg-red-100 text-red-700' :
+                              f.warning_level === 'Second Warning' ? 'bg-orange-100 text-orange-700' :
+                              'bg-yellow-100 text-yellow-700'
+                            }`}>{f.warning_level}</span>
+                          )}
+                          {isOverdue && <span className="text-xs px-2 py-0.5 rounded font-medium bg-red-200 text-red-800">Overdue</span>}
+                        </div>
+                        <div className="text-sm font-medium text-gray-800">{f.description}</div>
+                        <div className="text-xs text-gray-500 mt-1 flex flex-wrap gap-3">
+                          {f.reported_by && <span>Reported by {f.reported_by}</span>}
+                          {f.reported_at && <span>{formatDate(f.reported_at)}</span>}
+                          {f.deadline_date && (
+                            <span className={isOverdue ? 'text-red-600 font-semibold' : 'text-gray-500'}>
+                              Deadline: {formatDate(f.deadline_date)}
+                            </span>
+                          )}
+                        </div>
+                        {f.resolution_notes && <div className="text-xs text-gray-500 mt-1.5 italic border-t border-gray-200 pt-1.5">{f.resolution_notes}</div>}
                       </div>
-                      <div className="text-sm font-medium text-gray-800">{f.description}</div>
-                      <div className="text-xs text-gray-500 mt-1">
-                        {f.reported_by ? `Reported by ${f.reported_by}` : ''}{f.reported_by && f.reported_at ? ' · ' : ''}{formatDate(f.reported_at)}
-                      </div>
-                      {f.resolution_notes && <div className="text-xs text-gray-500 mt-1.5 italic border-t border-gray-200 pt-1.5">{f.resolution_notes}</div>}
+                      {canEdit && f.status === 'Open' && (
+                        <Button variant="secondary" size="sm" disabled={resolvingId === f.finding_id} onClick={() => handleResolveFinding(f.finding_id)}>
+                          {resolvingId === f.finding_id ? 'Resolving…' : 'Resolve'}
+                        </Button>
+                      )}
                     </div>
-                    {canEdit && f.status === 'Open' && (
-                      <Button variant="secondary" size="sm" disabled={resolvingId === f.finding_id} onClick={() => handleResolveFinding(f.finding_id)}>
-                        {resolvingId === f.finding_id ? 'Resolving…' : 'Resolve'}
-                      </Button>
-                    )}
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           ) : (
             <div className="text-center py-8">

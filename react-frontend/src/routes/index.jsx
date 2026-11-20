@@ -17,6 +17,7 @@ const MapPage = lazy(() => import('../pages/Map'))
 const ReportsPage = lazy(() => import('../pages/Reports'))
 const UsersPage = lazy(() => import('../pages/Users'))
 const ProfilePage = lazy(() => import('../pages/Profile'))
+const SystemLogPage = lazy(() => import('../pages/SystemLog'))
 const NotFoundPage = lazy(() => import('../pages/NotFound'))
 const ForbiddenPage = lazy(() => import('../pages/Forbidden'))
 
@@ -53,6 +54,9 @@ export default function AppRoutes() {
         <Route path="/reports" element={<ReportsPage />} />
         <Route path="/users" element={
           <RoleGuard roles={['System Administrator']}><UsersPage /></RoleGuard>
+        } />
+        <Route path="/system-log" element={
+          <RoleGuard roles={['System Administrator']}><SystemLogPage /></RoleGuard>
         } />
         <Route path="/profile" element={<ProfilePage />} />
       </Route>
