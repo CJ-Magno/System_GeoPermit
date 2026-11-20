@@ -61,6 +61,14 @@ class BuildingResource extends JsonResource
                 ]);
             }),
             'permits_count'      => $this->whenLoaded('permits', fn () => $this->permits->count()),
+            'activity_logs'      => $this->whenLoaded('activityLogs', function () {
+                return $this->activityLogs->map(fn ($log) => [
+                    'log_id'     => $log->log_id,
+                    'action'     => $log->action,
+                    'user_name'  => $log->user_name,
+                    'created_at' => $log->created_at?->toISOString(),
+                ])->sortByDesc('created_at')->values();
+            }),
             'verified_at'        => $this->verified_at?->toISOString(),
             'created_at'         => $this->created_at?->toISOString(),
             'updated_at'         => $this->updated_at?->toISOString(),

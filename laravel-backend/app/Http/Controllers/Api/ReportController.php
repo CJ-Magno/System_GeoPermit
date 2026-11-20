@@ -34,16 +34,22 @@ class ReportController extends Controller
 
     public function preview(Request $request): JsonResponse
     {
-        $type       = $request->query('report_type', 'permit_compliance');
-        $barangayId = $request->query('barangay_id');
-        $dateFrom   = $request->query('date_from');
-        $dateTo     = $request->query('date_to');
+        $type           = $request->query('report_type', 'permit_compliance');
+        $barangayId     = $request->query('barangay_id');
+        $dateFrom       = $request->query('date_from');
+        $dateTo         = $request->query('date_to');
+        $buildingName   = $request->query('building_name');
+        $buildingTypeId = $request->query('building_type_id');
+        $permitStatusId = $request->query('permit_status_id');
+        $riskLevel      = $request->query('risk_level');
 
         switch ($type) {
             case 'building_inventory':
             case 'inventory_summary':
                 $buildings = Building::with(['buildingType', 'barangay', 'buildingStatus'])
-                    ->when($barangayId, fn ($q) => $q->where('barangay_id', $barangayId))
+                    ->when($barangayId,     fn ($q) => $q->where('barangay_id', $barangayId))
+                    ->when($buildingName,   fn ($q) => $q->where('building_name', 'like', "%{$buildingName}%"))
+                    ->when($buildingTypeId, fn ($q) => $q->where('building_type_id', $buildingTypeId))
                     ->get();
 
                 $chartData = $buildings->groupBy(fn ($b) => $b->buildingType?->type_name ?? 'Unknown')
@@ -64,8 +70,13 @@ class ReportController extends Controller
                 ]);
 
             case 'hazard_exposure':
-                $buildings = Building::with(['hazardAssessments', 'barangay'])->get();
-                $riskGroups = $buildings->groupBy(fn ($b) => $b->risk_level)
+                $buildings = Building::with(['hazardAssessments.hazardType', 'barangay'])
+                    ->when($barangayId,   fn ($q) => $q->where('barangay_id', $barangayId))
+                    ->when($buildingName, fn ($q) => $q->where('building_name', 'like', "%{$buildingName}%"))
+                    ->get()
+                    ->when($riskLevel, fn ($c) => $c->filter(fn ($b) => $b->risk_level === $riskLevel));
+
+                $riskGroups = $buildings->groupBy(fn ($b) => $b->risk_level ?? 'No Data')
                     ->map(fn ($g, $k) => ['name' => $k, 'value' => $g->count()])
                     ->values();
 
@@ -76,7 +87,7 @@ class ReportController extends Controller
                     'table_data' => $buildings->map(fn ($b) => [
                         'building_name' => $b->building_name,
                         'barangay'      => $b->barangay?->barangay_name,
-                        'risk_level'    => $b->risk_level,
+                        'risk_level'    => $b->risk_level ?? 'No Data',
                     ]),
                 ]);
 
@@ -88,19 +99,27 @@ class ReportController extends Controller
                     'title'      => 'Inspection Findings Log',
                     'chart_type' => 'bar',
                     'chart_data' => [['name' => 'Open', 'value' => $open], ['name' => 'Resolved', 'value' => $resolved]],
-                    'table_data' => Permit::with(['building', 'permitStatus'])->whereHas('findings')->get()
+                    'table_data' => Permit::with(['building', 'permitStatus', 'findings'])
+                        ->whereHas('findings')
+                        ->when($barangayId,   fn ($q) => $q->whereHas('building', fn ($b) => $b->where('barangay_id', $barangayId)))
+                        ->when($buildingName, fn ($q) => $q->whereHas('building', fn ($b) => $b->where('building_name', 'like', "%{$buildingName}%")))
+                        ->get()
                         ->map(fn ($p) => [
-                            'permit_number' => $p->permit_number,
-                            'building'      => $p->building?->building_name,
-                            'status'        => $p->permitStatus?->status_name,
+                            'permit_number'  => $p->permit_number,
+                            'building'       => $p->building?->building_name,
+                            'status'         => $p->permitStatus?->status_name,
+                            'open_findings'  => $p->findings->where('status', 'Open')->count(),
                         ]),
                 ]);
 
             default: // permit_compliance
                 $permits = Permit::with(['permitType', 'permitStatus', 'building'])
-                    ->when($barangayId, fn ($q) => $q->whereHas('building', fn ($b) => $b->where('barangay_id', $barangayId)))
-                    ->when($dateFrom,   fn ($q) => $q->where('issue_date', '>=', $dateFrom))
-                    ->when($dateTo,     fn ($q) => $q->where('issue_date', '<=', $dateTo))
+                    ->when($barangayId,     fn ($q) => $q->whereHas('building', fn ($b) => $b->where('barangay_id', $barangayId)))
+                    ->when($dateFrom,       fn ($q) => $q->where('issue_date', '>=', $dateFrom))
+                    ->when($dateTo,         fn ($q) => $q->where('issue_date', '<=', $dateTo))
+                    ->when($buildingName,   fn ($q) => $q->whereHas('building', fn ($b) => $b->where('building_name', 'like', "%{$buildingName}%")))
+                    ->when($buildingTypeId, fn ($q) => $q->whereHas('building', fn ($b) => $b->where('building_type_id', $buildingTypeId)))
+                    ->when($permitStatusId, fn ($q) => $q->where('permit_status_id', $permitStatusId))
                     ->get();
 
                 $chartData = $permits->groupBy(fn ($p) => $p->permitStatus?->status_name ?? 'Unknown')
@@ -196,9 +215,12 @@ class ReportController extends Controller
                     fputcsv($out, ['Permit Number', 'Building', 'Type', 'Status', 'Expiry Date']);
                     $params = $report->parameters ?? [];
                     Permit::with(['permitType', 'permitStatus', 'building'])
-                        ->when($params['barangay_id'] ?? null, fn ($q) => $q->whereHas('building', fn ($b) => $b->where('barangay_id', $params['barangay_id'])))
-                        ->when($params['date_from']   ?? null, fn ($q) => $q->where('issue_date', '>=', $params['date_from']))
-                        ->when($params['date_to']     ?? null, fn ($q) => $q->where('issue_date', '<=', $params['date_to']))
+                        ->when($params['barangay_id']     ?? null, fn ($q) => $q->whereHas('building', fn ($b) => $b->where('barangay_id', $params['barangay_id'])))
+                        ->when($params['date_from']       ?? null, fn ($q) => $q->where('issue_date', '>=', $params['date_from']))
+                        ->when($params['date_to']         ?? null, fn ($q) => $q->where('issue_date', '<=', $params['date_to']))
+                        ->when($params['building_name']   ?? null, fn ($q) => $q->whereHas('building', fn ($b) => $b->where('building_name', 'like', "%{$params['building_name']}%")))
+                        ->when($params['building_type_id'] ?? null, fn ($q) => $q->whereHas('building', fn ($b) => $b->where('building_type_id', $params['building_type_id'])))
+                        ->when($params['permit_status_id'] ?? null, fn ($q) => $q->where('permit_status_id', $params['permit_status_id']))
                         ->chunk(200, function ($rows) use ($out) {
                             foreach ($rows as $p) {
                                 fputcsv($out, [

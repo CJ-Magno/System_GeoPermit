@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StorePermitRequest;
 use App\Http\Requests\UpdatePermitRequest;
 use App\Http\Resources\PermitResource;
+use App\Models\BuildingActivityLog;
+use App\Models\DocumentType;
 use App\Models\Permit;
+use App\Models\PermitDocument;
 use App\Models\PermitStatus;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -63,6 +66,10 @@ class PermitController extends Controller
 
     public function store(StorePermitRequest $request): JsonResponse
     {
+        if ($request->user()->isPersonnel()) {
+            return $this->forbidden('Personnel accounts cannot create permit records.');
+        }
+
         $validated = $request->validated();
         $documentIds = $validated['documents'] ?? [];
         unset($validated['documents']);
@@ -99,6 +106,12 @@ class PermitController extends Controller
 
         $permit->load(['building', 'permitType', 'permitStatus']);
 
+        BuildingActivityLog::write($request->user()->user_id, 'permit_added', [
+            'building_id' => $permit->building_id,
+            'entity_type' => 'permit',
+            'description' => 'Permit ' . $permit->permit_number . ' added',
+        ]);
+
         return $this->created(new PermitResource($permit), 'Permit created successfully.');
     }
 
@@ -114,11 +127,23 @@ class PermitController extends Controller
             return $this->notFound('Permit not found.');
         }
 
+        // Keep status accurate whenever the permit is viewed
+        $this->syncPermitStatus($permit);
+        $permit->refresh()->load([
+            'building.barangay', 'permitType', 'permitStatus',
+            'recordedBy', 'documents.documentType', 'documents.uploadedBy',
+            'complianceChecks.checkedBy', 'findings.reportedBy', 'findings.resolvedBy',
+        ]);
+
         return $this->success(new PermitResource($permit));
     }
 
     public function update(UpdatePermitRequest $request, int $id): JsonResponse
     {
+        if ($request->user()->isPersonnel()) {
+            return $this->forbidden('Personnel accounts cannot modify permit records.');
+        }
+
         $permit = Permit::find($id);
 
         if (! $permit) {
@@ -127,6 +152,12 @@ class PermitController extends Controller
 
         $permit->update($request->validated());
         $permit->load(['building', 'permitType', 'permitStatus']);
+
+        BuildingActivityLog::write($request->user()->user_id, 'permit_updated', [
+            'building_id' => $permit->building_id,
+            'entity_type' => 'permit',
+            'description' => 'Permit ' . $permit->permit_number . ' updated',
+        ]);
 
         return $this->success(new PermitResource($permit), 'Permit updated successfully.');
     }
@@ -148,19 +179,194 @@ class PermitController extends Controller
         return $this->success(null, 'Permit deleted successfully.');
     }
 
+    public function upsertDocument(Request $request, int $permitId): JsonResponse
+    {
+        if ($request->user()->isPersonnel()) {
+            return $this->forbidden('Personnel accounts cannot modify document records.');
+        }
+
+        $permit = Permit::find($permitId);
+        if (! $permit) {
+            return $this->notFound('Permit not found.');
+        }
+
+        $data = $request->validate([
+            'document_type_id'    => 'required|exists:document_types,document_type_id',
+            'verification_status' => 'required|string|in:On File,For Verification,Rejected',
+        ]);
+
+        $doc = PermitDocument::updateOrCreate(
+            ['permit_id' => $permitId, 'document_type_id' => $data['document_type_id']],
+            [
+                'verification_status' => $data['verification_status'],
+                'date_submitted'      => now(),
+                'uploaded_by'         => $request->user()->user_id,
+                'uploaded_at'         => now(),
+            ]
+        );
+
+        $this->syncPermitStatus($permit);
+
+        $doc->load('documentType');
+        $docName = $doc->documentType?->document_name ?? 'Document';
+        BuildingActivityLog::write($request->user()->user_id, 'doc_updated', [
+            'building_id' => $permit->building_id,
+            'entity_type' => 'document',
+            'description' => $docName . ' marked ' . $data['verification_status'],
+        ]);
+
+        return $this->success($doc, 'Document status updated.');
+    }
+
+    public function bulkMarkOnFile(Request $request, int $permitId): JsonResponse
+    {
+        if ($request->user()->isPersonnel()) {
+            return $this->forbidden('Personnel accounts cannot modify document records.');
+        }
+
+        $permit = Permit::find($permitId);
+        if (! $permit) {
+            return $this->notFound('Permit not found.');
+        }
+
+        $requiredTypes = DocumentType::where('is_required', true)->get();
+        $now    = now();
+        $userId = $request->user()->user_id;
+
+        foreach ($requiredTypes as $type) {
+            PermitDocument::updateOrCreate(
+                ['permit_id' => $permitId, 'document_type_id' => $type->document_type_id],
+                [
+                    'verification_status' => 'On File',
+                    'date_submitted'      => $now,
+                    'uploaded_by'         => $userId,
+                    'uploaded_at'         => $now,
+                ]
+            );
+        }
+
+        $this->syncPermitStatus($permit);
+
+        return $this->success(null, 'All required documents marked as On File.');
+    }
+
+    private function syncPermitStatus(Permit $permit): void
+    {
+        // Never override terminal statuses set by MEO staff
+        $lockedStatuses = ['Expired', 'Revoked', 'No permit record'];
+        if (in_array($permit->permitStatus?->status_name, $lockedStatuses)) {
+            return;
+        }
+
+        $requiredTotal = DocumentType::where('is_required', true)->count();
+
+        if ($requiredTotal === 0) {
+            return;
+        }
+
+        $onFileCount = PermitDocument::where('permit_id', $permit->permit_id)
+            ->where('verification_status', 'On File')
+            ->whereHas('documentType', fn ($q) => $q->where('is_required', true))
+            ->count();
+
+        $anySubmitted = PermitDocument::where('permit_id', $permit->permit_id)
+            ->whereHas('documentType', fn ($q) => $q->where('is_required', true))
+            ->count();
+
+        if ($onFileCount >= $requiredTotal) {
+            $targetStatus = 'Compliant';
+        } elseif ($anySubmitted > 0) {
+            $targetStatus = 'For review';
+        } else {
+            $targetStatus = 'Incomplete';
+        }
+
+        $status = PermitStatus::where('status_name', $targetStatus)->first();
+        if ($status && $permit->permit_status_id !== $status->permit_status_id) {
+            $permit->update(['permit_status_id' => $status->permit_status_id]);
+        }
+    }
+
+    public function storeFind(Request $request, int $permitId): JsonResponse
+    {
+        if ($request->user()->isPersonnel()) {
+            return $this->forbidden('Personnel accounts cannot create findings.');
+        }
+
+        $permit = Permit::find($permitId);
+        if (! $permit) {
+            return $this->notFound('Permit not found.');
+        }
+
+        $data = $request->validate([
+            'description'   => 'required|string|max:1000',
+            'severity'      => 'required|string|in:Critical,Major,Minor',
+            'deadline_date' => 'nullable|date',
+            'warning_level' => 'nullable|string|in:First Warning,Second Warning,Final Warning',
+        ]);
+
+        $finding = \App\Models\PermitFinding::create(array_merge($data, [
+            'permit_id'   => $permitId,
+            'status'      => 'Open',
+            'reported_by' => $request->user()->user_id,
+            'reported_at' => now(),
+        ]));
+
+        BuildingActivityLog::write($request->user()->user_id, 'finding_added', [
+            'building_id' => $permit->building_id,
+            'entity_type' => 'finding',
+            'description' => ($data['severity'] ?? 'Finding') . ': ' . \Illuminate\Support\Str::limit($data['description'], 60),
+        ]);
+
+        return $this->created($finding, 'Finding recorded.');
+    }
+
+    public function updateFind(Request $request, int $findingId): JsonResponse
+    {
+        if ($request->user()->isPersonnel()) {
+            return $this->forbidden('Personnel accounts cannot modify findings.');
+        }
+
+        $finding = \App\Models\PermitFinding::find($findingId);
+        if (! $finding) {
+            return $this->notFound('Finding not found.');
+        }
+
+        $data = $request->validate([
+            'description'   => 'sometimes|string|max:1000',
+            'severity'      => 'sometimes|string|in:Critical,Major,Minor',
+            'deadline_date' => 'nullable|date',
+            'warning_level' => 'nullable|string|in:First Warning,Second Warning,Final Warning',
+        ]);
+
+        $finding->update($data);
+        return $this->success($finding, 'Finding updated.');
+    }
+
     public function resolveFind(Request $request, int $findingId): JsonResponse
     {
+        if ($request->user()->isPersonnel()) {
+            return $this->forbidden('Personnel accounts cannot resolve findings.');
+        }
+
         $finding = \App\Models\PermitFinding::find($findingId);
 
         if (! $finding) {
             return $this->notFound('Finding not found.');
         }
 
+        $finding->load('permit');
         $finding->update([
             'status'           => 'Resolved',
             'resolved_by'      => $request->user()->user_id,
             'resolved_at'      => now(),
             'resolution_notes' => $request->input('resolution_notes'),
+        ]);
+
+        BuildingActivityLog::write($request->user()->user_id, 'finding_resolved', [
+            'building_id' => $finding->permit?->building_id,
+            'entity_type' => 'finding',
+            'description' => 'Finding resolved: ' . \Illuminate\Support\Str::limit($finding->description, 60),
         ]);
 
         return $this->success($finding, 'Finding resolved.');

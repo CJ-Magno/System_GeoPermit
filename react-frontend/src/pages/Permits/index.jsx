@@ -1,18 +1,24 @@
 import { useState } from 'react'
-import { useQuery, keepPreviousData } from '@tanstack/react-query'
+import { useQuery, useQueryClient, useMutation, keepPreviousData } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Plus, Search, Eye, ClipboardCheck, AlertCircle, FileX, FileCheck, ChevronDown, FileText } from 'lucide-react'
+import { Plus, Search, Eye, ClipboardCheck, AlertCircle, FileX, FileCheck, ChevronDown, FileText, Pencil, X } from 'lucide-react'
 import StatCard from '../../components/ui/StatCard'
 import { Table, Skeleton } from '../../components/ui/Table'
 import { StatusBadge } from '../../components/ui/Badge'
 import Pagination from '../../components/ui/Pagination'
 import { permitService } from '../../services/permits'
 import { lookupService } from '../../services/lookups'
+import { dashboardService } from '../../services/dashboard'
 import { formatDate } from '../../utils/formatters'
 import { useAuth } from '../../context/AuthContext'
+import { useToast } from '../../components/ui/Toast'
 
 export default function PermitsPage() {
   const { canEdit } = useAuth()
+  const toast = useToast()
+  const queryClient = useQueryClient()
+  const [statusModal, setStatusModal] = useState(null)
+  const [selectedStatusId, setSelectedStatusId] = useState('')
   const [searchParams, setSearchParams] = useSearchParams()
   const [search, setSearch]   = useState(searchParams.get('search') || '')
   const status      = searchParams.get('permit_status') || ''
@@ -35,16 +41,29 @@ export default function PermitsPage() {
     queryFn: () => permitService.list({ search, permit_status: status, building_id: buildingId, page }),
   })
   const { data: lookups }    = useQuery({ queryKey: ['lookups'], queryFn: lookupService.all })
-  const { data: allPermits, isLoading: statsLoading } = useQuery({
-    queryKey: ['permits', { page: 1 }],
-    queryFn: () => permitService.list({ page: 1 }),
+
+  const statusMutation = useMutation({
+    mutationFn: ({ id, permit_status_id }) => permitService.update(id, { permit_status_id }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['permits'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] })
+      toast({ message: 'Permit status updated.' })
+      setStatusModal(null)
+    },
+    onError: () => toast({ message: 'Failed to update status.', type: 'error' }),
   })
 
-  const all       = allPermits?.data || []
-  const compliant = all.filter(p => p.permit_status === 'Compliant').length
-  const forReview = all.filter(p => ['For review','For Review','Needs review','Needs Review'].includes(p.permit_status)).length
-  const incomplete= all.filter(p => p.permit_status === 'Incomplete').length
-  const noRecord  = all.filter(p => ['No permit record','No Permit Record'].includes(p.permit_status)).length
+  const openStatusModal = (r) => {
+    setSelectedStatusId(String(r.permit_status_id ?? ''))
+    setStatusModal(r)
+  }
+  const { data: stats, isLoading: statsLoading } = useQuery({ queryKey: ['dashboard-stats'], queryFn: dashboardService.stats })
+
+  const byStatus  = stats?.permits_by_status || {}
+  const compliant = statsLoading ? null : (byStatus['Compliant'] || 0)
+  const forReview = statsLoading ? null : ((byStatus['For Review'] || 0) + (byStatus['For review'] || 0) + (byStatus['Needs Review'] || 0))
+  const incomplete= statsLoading ? null : (byStatus['Incomplete'] || 0)
+  const noRecord  = statsLoading ? null : ((byStatus['No permit record'] || 0) + (byStatus['No Permit Record'] || 0))
   const total     = data?.meta?.total ?? null
 
   const columns = [
@@ -72,14 +91,26 @@ export default function PermitsPage() {
     {
       key: 'actions', label: '',
       render: r => (
-        <Link to={`/permits/${r.permit_id}`} className="p-1.5 rounded-md text-gray-400 hover:text-blue-700 hover:bg-blue-50 transition-colors" title="View">
-          <Eye size={14} />
-        </Link>
+        <div className="flex items-center gap-1">
+          <Link to={`/permits/${r.permit_id}`} className="p-1.5 rounded-md text-gray-400 hover:text-blue-700 hover:bg-blue-50 transition-colors" title="View">
+            <Eye size={14} />
+          </Link>
+          {canEdit && (
+            <button
+              onClick={() => openStatusModal(r)}
+              className="p-1.5 rounded-md text-gray-400 hover:text-amber-600 hover:bg-amber-50 transition-colors"
+              title="Change Status"
+            >
+              <Pencil size={14} />
+            </button>
+          )}
+        </div>
       ),
     },
   ]
 
   return (
+    <>
     <div className="space-y-5">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard loading={statsLoading} title="Compliant"        value={compliant}  subtitle="Up to date"        icon={FileCheck}      color="emerald" />
@@ -148,5 +179,52 @@ export default function PermitsPage() {
         </div>
       </div>
     </div>
+
+    {/* Change Status Modal */}
+    {statusModal && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+        <div className="bg-white rounded-xl shadow-xl w-full max-w-sm mx-4 p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-semibold text-gray-800">Change Permit Status</h3>
+            <button onClick={() => setStatusModal(null)} className="p-1 rounded text-gray-400 hover:text-gray-600 hover:bg-gray-100">
+              <X size={15} />
+            </button>
+          </div>
+          <p className="text-xs text-gray-500 mb-4">
+            <span className="font-medium text-gray-700">{statusModal.permit_number}</span>
+            {statusModal.building_name && <span> — {statusModal.building_name}</span>}
+          </p>
+          <div className="relative mb-5">
+            <select
+              value={selectedStatusId}
+              onChange={e => setSelectedStatusId(e.target.value)}
+              className="w-full pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white appearance-none"
+            >
+              <option value="">Select status…</option>
+              {lookups?.permit_statuses?.map(s => (
+                <option key={s.permit_status_id} value={String(s.permit_status_id)}>{s.status_name}</option>
+              ))}
+            </select>
+            <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              onClick={() => setStatusModal(null)}
+              className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 font-medium"
+            >
+              Cancel
+            </button>
+            <button
+              disabled={!selectedStatusId || statusMutation.isPending}
+              onClick={() => statusMutation.mutate({ id: statusModal.permit_id, permit_status_id: Number(selectedStatusId) })}
+              className="px-4 py-2 text-sm rounded-lg bg-blue-700 text-white hover:bg-blue-800 disabled:opacity-50 font-medium"
+            >
+              {statusMutation.isPending ? 'Saving…' : 'Save'}
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   )
 }

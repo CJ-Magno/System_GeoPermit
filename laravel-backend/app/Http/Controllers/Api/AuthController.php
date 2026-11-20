@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Http\Resources\UserResource;
+use App\Models\BuildingActivityLog;
 use App\Models\Role;
 use App\Models\User;
 use App\Traits\ApiResponse;
@@ -33,6 +34,11 @@ class AuthController extends Controller
 
         $token = $user->createToken('api-token')->plainTextToken;
 
+        BuildingActivityLog::write($user->user_id, 'auth_login', [
+            'entity_type' => 'auth',
+            'description' => $user->role_name . ' signed in',
+        ]);
+
         return $this->success([
             'token' => $token,
             'user'  => new UserResource($user),
@@ -46,7 +52,14 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
-        $request->user()->currentAccessToken()->delete();
+        $user = $request->user();
+
+        BuildingActivityLog::write($user->user_id, 'auth_logout', [
+            'entity_type' => 'auth',
+            'description' => $user->role_name . ' signed out',
+        ]);
+
+        $user->currentAccessToken()->delete();
 
         return $this->success(null, 'Logged out successfully.');
     }
@@ -59,9 +72,11 @@ class AuthController extends Controller
             'email'                 => 'required|email|max:255|unique:users,email',
             'password'              => 'required|string|min:8|confirmed',
             'password_confirmation' => 'required',
+            'role_name'             => ['sometimes', 'string', Rule::in(['MEO Personnel', 'MEO Management', 'System Administrator'])],
         ]);
 
-        $role = Role::where('role_name', 'MEO Personnel')->first();
+        $roleName = $data['role_name'] ?? 'MEO Personnel';
+        $role = Role::where('role_name', $roleName)->first();
 
         User::create([
             'first_name' => $data['first_name'],

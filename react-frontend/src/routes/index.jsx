@@ -17,6 +17,7 @@ const MapPage = lazy(() => import('../pages/Map'))
 const ReportsPage = lazy(() => import('../pages/Reports'))
 const UsersPage = lazy(() => import('../pages/Users'))
 const ProfilePage = lazy(() => import('../pages/Profile'))
+const SystemLogPage = lazy(() => import('../pages/SystemLog'))
 const NotFoundPage = lazy(() => import('../pages/NotFound'))
 const ForbiddenPage = lazy(() => import('../pages/Forbidden'))
 
@@ -43,16 +44,25 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
         <Route path="/" element={<OverviewPage />} />
         <Route path="/buildings" element={<BuildingsPage />} />
-        <Route path="/buildings/new" element={<AddBuildingPage />} />
+        <Route path="/buildings/new" element={
+          <RoleGuard roles={['System Administrator']}><AddBuildingPage /></RoleGuard>
+        } />
         <Route path="/buildings/:id" element={<BuildingDetailPage />} />
-        <Route path="/buildings/:id/edit" element={<EditBuildingPage />} />
+        <Route path="/buildings/:id/edit" element={
+          <RoleGuard roles={['System Administrator', 'MEO Management']}><EditBuildingPage /></RoleGuard>
+        } />
         <Route path="/permits" element={<PermitsPage />} />
-        <Route path="/permits/new" element={<AddPermitPage />} />
+        <Route path="/permits/new" element={
+          <RoleGuard roles={['System Administrator', 'MEO Management']}><AddPermitPage /></RoleGuard>
+        } />
         <Route path="/permits/:id" element={<PermitDetailPage />} />
         <Route path="/map" element={<MapPage />} />
         <Route path="/reports" element={<ReportsPage />} />
         <Route path="/users" element={
           <RoleGuard roles={['System Administrator']}><UsersPage /></RoleGuard>
+        } />
+        <Route path="/system-log" element={
+          <RoleGuard roles={['System Administrator']}><SystemLogPage /></RoleGuard>
         } />
         <Route path="/profile" element={<ProfilePage />} />
       </Route>

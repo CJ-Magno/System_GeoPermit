@@ -155,16 +155,22 @@ class BuildingSeeder extends Seeder
                 ]
             );
 
-            if ($building->wasRecentlyCreated && isset($hazardData[$bd['code']])) {
+            if (isset($hazardData[$bd['code']])) {
                 foreach ($hazardData[$bd['code']] as [$hazardName, $level]) {
-                    BuildingHazardAssessment::create([
-                        'building_id'      => $building->building_id,
-                        'hazard_type_id'   => $hzType($hazardName),
-                        'hazard_level'     => $level,
-                        'dataset_name'     => $hazardName === 'Flood' ? 'PAGASA Flood Map 2022' : 'MGB Landslide Map 2021',
-                        'assessment_date'  => '2022-06-01',
-                        'assessment_notes' => '',
-                    ]);
+                    $typeId = $hzType($hazardName);
+                    if (! $typeId) continue;
+                    BuildingHazardAssessment::firstOrCreate(
+                        [
+                            'building_id'   => $building->building_id,
+                            'hazard_type_id' => $typeId,
+                        ],
+                        [
+                            'hazard_level'     => $level,
+                            'dataset_name'     => $hazardName === 'Flood' ? 'PAGASA Flood Map 2022' : ($hazardName === 'Landslide' ? 'MGB Landslide Map 2021' : 'NAMRIA Dataset 2022'),
+                            'assessment_date'  => '2022-06-01',
+                            'assessment_notes' => '',
+                        ]
+                    );
                 }
             }
         }

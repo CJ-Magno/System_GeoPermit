@@ -1,14 +1,17 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { Pencil, MapPin, FileText, TriangleAlert, TreePine, Activity, Building2 } from 'lucide-react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Pencil, MapPin, FileText, TriangleAlert, TreePine, Activity, Building2, Plus, ChevronDown, X } from 'lucide-react'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import { StatusBadge, RiskBadge } from '../../components/ui/Badge'
 import { DetailSkeleton } from '../../components/ui/Skeleton'
 import { formatDate, formatDateTime } from '../../utils/formatters'
 import { buildingService } from '../../services/buildings'
+import { lookupService } from '../../services/lookups'
+import { permitService } from '../../services/permits'
 import { useAuth } from '../../context/AuthContext'
+import { useToast } from '../../components/ui/Toast'
 import BaseMap from '../../components/map/BaseMap'
 import BuildingMarker from '../../components/map/BuildingMarker'
 
@@ -53,18 +56,126 @@ function TabBar({ tabs, active, onSelect }) {
 
 export default function BuildingDetailPage() {
   const { id } = useParams()
-  const { canEdit } = useAuth()
+  const { canEdit, isManagement, isPersonnel } = useAuth()
+  const toast = useToast()
+  const queryClient = useQueryClient()
   const [tab, setTab] = useState('details')
+  const [statusModal, setStatusModal] = useState(false)
+  const [selectedStatusId, setSelectedStatusId] = useState('')
 
   const { data: building, isLoading } = useQuery({
     queryKey: ['building', id],
     queryFn: () => buildingService.get(id),
   })
 
+  const { data: lookups } = useQuery({ queryKey: ['lookups'], queryFn: lookupService.all })
+
+  const statusMutation = useMutation({
+    mutationFn: (building_status_id) => buildingService.update(id, { building_status_id }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['building', id] })
+      queryClient.invalidateQueries({ queryKey: ['buildings'] })
+      toast({ message: 'Building status updated.' })
+      setStatusModal(false)
+    },
+    onError: () => toast({ message: 'Failed to update status.', type: 'error' }),
+  })
+
+  const openStatusModal = () => {
+    setSelectedStatusId(String(building.building_status_id ?? ''))
+    setStatusModal(true)
+  }
+
+  const TYPE_MAP = {
+    water: ['Water Body', 'Natural Water'], riverbank: ['River Bank', 'Waterway'],
+    wetland: ['Wetland', 'Wetland Area'], wood: ['Woodland', 'Vegetation'],
+    forest: ['Forest', 'Vegetation'], beach: ['Beach', 'Coastal Feature'],
+    coastline: ['Coastline', 'Coastal Feature'], mangrove: ['Mangrove', 'Coastal Vegetation'],
+    scrub: ['Scrubland', 'Vegetation'], grassland: ['Grassland', 'Vegetation'],
+    cliff: ['Cliff', 'Terrain'], bay: ['Bay', 'Coastal Feature'],
+    farmland: ['Farmland', 'Agricultural Land'], orchard: ['Orchard', 'Agricultural Land'],
+    aquaculture: ['Aquaculture Area', 'Water Body'], meadow: ['Meadow', 'Vegetation'],
+    reservoir: ['Reservoir', 'Water Body'], river: ['River', 'Waterway'],
+    stream: ['Stream', 'Waterway'], canal: ['Canal', 'Waterway'],
+    drain: ['Drainage Canal', 'Waterway'],
+  }
+
+  function haversine(lat1, lng1, lat2, lng2) {
+    const R = 6371000, dLat = (lat2 - lat1) * Math.PI / 180, dLng = (lng2 - lng1) * Math.PI / 180
+    const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLng/2)**2
+    return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)))
+  }
+
+  async function fetchOverpass(query) {
+    const body = `data=${encodeURIComponent(query)}`
+    const opts = { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body }
+    const mirrors = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']
+    for (const url of mirrors) {
+      try {
+        const r = await fetch(url, opts)
+        if (r.ok) return r.json()
+      } catch { /* try next */ }
+    }
+    return null
+  }
+
+  // Philippine context fallback when OSM returns nothing
+  function philippineFallback(lat, lng) {
+    const isCoastal = lng > 121.5  // eastern Mindoro coast
+    const features = [
+      { feature_name: 'Agricultural / Rice Field', feature_type: 'Agricultural Land', distance_m: null, assessment_notes: 'Context-based estimate — verify on-site.' },
+      { feature_name: 'Coconut / Tropical Vegetation', feature_type: 'Vegetation', distance_m: null, assessment_notes: 'Context-based estimate — verify on-site.' },
+    ]
+    if (isCoastal) {
+      features.push({ feature_name: 'Coastal Area / Shoreline', feature_type: 'Coastal Feature', distance_m: null, assessment_notes: 'Context-based estimate — verify on-site.' })
+      features.push({ feature_name: 'Mangrove / Estuary', feature_type: 'Coastal Vegetation', distance_m: null, assessment_notes: 'Context-based estimate — verify on-site.' })
+    } else {
+      features.push({ feature_name: 'Creek / Drainage Channel', feature_type: 'Waterway', distance_m: null, assessment_notes: 'Context-based estimate — verify on-site.' })
+    }
+    return features
+  }
+
+  const autoDetectMutation = useMutation({
+    mutationFn: async () => {
+      if (!building?.latitude || !building?.longitude) throw new Error('No coordinates')
+      const lat = building.latitude, lng = building.longitude, r = 500
+      const q = `[out:json][timeout:20];(way(around:${r},${lat},${lng})[natural];way(around:${r},${lat},${lng})[landuse];way(around:${r},${lat},${lng})[waterway];node(around:200,${lat},${lng})[natural];);out center tags;`
+      const json = await fetchOverpass(q)
+      const seen = {}, features = []
+      for (const el of (json?.elements || [])) {
+        const tags = el.tags || {}
+        const key = tags.natural || tags.landuse || tags.waterway
+        if (!key || !TYPE_MAP[key] || seen[key]) continue
+        seen[key] = true
+        const [featureName, featureType] = TYPE_MAP[key]
+        const name = tags.name ? `${tags.name} (${featureName})` : featureName
+        const dist = el.center ? haversine(lat, lng, el.center.lat, el.center.lon) : null
+        features.push({ feature_name: name, feature_type: featureType, distance_m: dist, assessment_notes: 'Auto-detected from OpenStreetMap.' })
+      }
+      const toSave = features.length ? features : philippineFallback(lat, lng)
+      return buildingService.importLandscapeFeatures(id, toSave)
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['building', id] })
+      const count = Array.isArray(data) ? data.length : 0
+      toast({ message: count ? `${count} landscape feature(s) detected.` : 'No features found nearby.' })
+    },
+    onError: () => toast({ message: 'Detection failed. No coordinates set.', type: 'error' }),
+  })
+
+  // Live permits query — always fresh, independent of building cache
+  const { data: permitsData, isLoading: permitsLoading } = useQuery({
+    queryKey: ['permits', { buildingId: id }],
+    queryFn: () => permitService.list({ building_id: id }),
+    enabled: tab === 'permits',
+  })
+  const permits = permitsData?.data || []
+
   if (isLoading) return <DetailSkeleton tabs={6} fields={12} action={canEdit} />
   if (!building) return <div className="text-center py-16 text-gray-400">Building not found.</div>
 
   return (
+    <>
     <div className="space-y-4">
       {/* Header card */}
       <Card>
@@ -88,14 +199,27 @@ export default function BuildingDetailPage() {
             </div>
           </div>
           {canEdit && (
-            <Link to={`/buildings/${id}/edit`}>
-              <Button variant="secondary" size="sm"><Pencil size={14} /> Edit</Button>
-            </Link>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={openStatusModal}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-200 text-gray-700 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-700 transition-colors"
+              >
+                <Pencil size={13} /> Change Status
+              </button>
+              <Link to={`/buildings/${id}/edit`}>
+                <Button variant="secondary" size="sm"><Pencil size={14} /> Edit</Button>
+              </Link>
+            </div>
           )}
         </div>
       </Card>
 
-      <TabBar tabs={TABS} active={tab} onSelect={setTab} />
+      <TabBar tabs={(isManagement || isPersonnel) ? TABS.filter(t => t.key !== 'activity') : TABS} active={tab} onSelect={(key) => {
+        setTab(key)
+        if (key === 'landscape' && building && !(building.landscape_features?.length) && building.latitude && !autoDetectMutation.isPending) {
+          autoDetectMutation.mutate()
+        }
+      }} />
 
       {tab === 'details' && (
         <Card title="Building Information">
@@ -143,9 +267,26 @@ export default function BuildingDetailPage() {
 
       {tab === 'permits' && (
         <Card title="Linked Permits">
-          {building.permits?.length ? (
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-xs text-gray-500">
+              {permitsLoading ? 'Loading…' : `${permits.length} permit record${permits.length !== 1 ? 's' : ''} on file`}
+            </p>
+            {canEdit && (
+              <Link
+                to={`/permits/new?building_id=${id}`}
+                className="flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline"
+              >
+                <Plus size={12} /> Add Permit
+              </Link>
+            )}
+          </div>
+          {permitsLoading ? (
             <div className="space-y-2">
-              {building.permits.map(p => (
+              {[1,2,3].map(i => <div key={i} className="h-14 rounded-lg bg-gray-100 animate-pulse" />)}
+            </div>
+          ) : permits.length ? (
+            <div className="space-y-2">
+              {permits.map(p => (
                 <div key={p.permit_id} className="flex items-center justify-between p-3.5 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
                   <div>
                     <Link to={`/permits/${p.permit_id}`} className="text-sm font-medium text-blue-700 hover:underline">{p.permit_number}</Link>
@@ -159,6 +300,14 @@ export default function BuildingDetailPage() {
             <div className="text-center py-8">
               <FileText size={32} className="text-gray-300 mx-auto mb-2" />
               <p className="text-sm text-gray-400">No permit records linked to this building.</p>
+              {canEdit && (
+                <Link
+                  to={`/permits/new?building_id=${id}`}
+                  className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-lg text-white bg-blue-700 hover:bg-blue-800 transition-colors"
+                >
+                  <Plus size={14} /> Add Permit
+                </Link>
+              )}
             </div>
           )}
         </Card>
@@ -193,14 +342,22 @@ export default function BuildingDetailPage() {
 
       {tab === 'landscape' && (
         <Card title="Landscape Features">
-          {building.landscape_features?.length ? (
+          <p className="text-xs text-gray-500 mb-4">
+            {autoDetectMutation.isPending ? 'Detecting…' : `${building.landscape_features?.length ?? 0} feature${(building.landscape_features?.length ?? 0) !== 1 ? 's' : ''} detected`}
+          </p>
+          {autoDetectMutation.isPending ? (
+            <div className="space-y-2">
+              {[1,2,3].map(i => <div key={i} className="h-14 rounded-lg bg-gray-100 animate-pulse" />)}
+              <p className="text-xs text-center text-gray-400 mt-2">Auto-detecting landscape features from map data…</p>
+            </div>
+          ) : building.landscape_features?.length ? (
             <div className="space-y-3">
               {building.landscape_features.map(l => (
                 <div key={l.assessment_id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
                   <div>
                     <div className="text-sm font-semibold text-gray-800">{l.feature_name}</div>
                     <div className="text-xs text-gray-500">{l.feature_type}</div>
-                    {l.assessment_notes && <div className="text-xs text-gray-400 mt-0.5">{l.assessment_notes}</div>}
+                    {l.assessment_notes && <div className="text-xs text-gray-400 mt-0.5 italic">{l.assessment_notes}</div>}
                   </div>
                   {l.distance_m != null && (
                     <span className="text-xs font-medium text-gray-600 bg-gray-100 px-2.5 py-1 rounded">{l.distance_m} m</span>
@@ -211,7 +368,9 @@ export default function BuildingDetailPage() {
           ) : (
             <div className="text-center py-8">
               <TreePine size={32} className="text-gray-300 mx-auto mb-2" />
-              <p className="text-sm text-gray-400">No landscape features recorded for this building.</p>
+              <p className="text-sm text-gray-400">
+                {building.latitude ? 'No features found nearby.' : 'No coordinates set — add them on the Location tab to enable auto-detection.'}
+              </p>
             </div>
           )}
         </Card>
@@ -241,5 +400,49 @@ export default function BuildingDetailPage() {
         </Card>
       )}
     </div>
+
+    {/* Change Building Status Modal */}
+    {statusModal && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+        <div className="bg-white rounded-xl shadow-xl w-full max-w-sm mx-4 p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-semibold text-gray-800">Change Building Status</h3>
+            <button onClick={() => setStatusModal(false)} className="p-1 rounded text-gray-400 hover:text-gray-600 hover:bg-gray-100">
+              <X size={15} />
+            </button>
+          </div>
+          <p className="text-xs text-gray-500 mb-4">
+            <span className="font-medium text-gray-700">{building.building_name}</span>
+            {building.building_code && <span className="ml-1 font-mono text-gray-400">({building.building_code})</span>}
+          </p>
+          <div className="relative mb-5">
+            <select
+              value={selectedStatusId}
+              onChange={e => setSelectedStatusId(e.target.value)}
+              className="w-full pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white appearance-none"
+            >
+              <option value="">Select status…</option>
+              {lookups?.building_statuses?.map(s => (
+                <option key={s.building_status_id} value={String(s.building_status_id)}>{s.status_name}</option>
+              ))}
+            </select>
+            <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button onClick={() => setStatusModal(false)} className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 font-medium">
+              Cancel
+            </button>
+            <button
+              disabled={!selectedStatusId || statusMutation.isPending}
+              onClick={() => statusMutation.mutate(Number(selectedStatusId))}
+              className="px-4 py-2 text-sm rounded-lg bg-blue-700 text-white hover:bg-blue-800 disabled:opacity-50 font-medium"
+            >
+              {statusMutation.isPending ? 'Saving…' : 'Save'}
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   )
 }

@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import { authService } from '../services/auth'
+import queryClient from '../api/queryClient'
 
 const AuthContext = createContext(null)
 
@@ -29,6 +30,7 @@ export function AuthProvider({ children }) {
     try { await authService.logout() } catch { /* ignore */ }
     localStorage.removeItem('geopermit_token')
     localStorage.removeItem('geopermit_user')
+    queryClient.clear()
     setUser(null)
   }
 
@@ -42,10 +44,11 @@ export function AuthProvider({ children }) {
   const isAdmin = roleName === 'System Administrator'
   const isPersonnel = roleName === 'MEO Personnel'
   const isManagement = roleName === 'MEO Management'
-  const canEdit = isAdmin || isPersonnel || isManagement
+  const canEdit = isAdmin || isManagement
+  const canAddBuilding = isAdmin
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, refreshUser, isAdmin, isPersonnel, isManagement, canEdit }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, refreshUser, isAdmin, isPersonnel, isManagement, canEdit, canAddBuilding }}>
       {children}
     </AuthContext.Provider>
   )

@@ -274,6 +274,11 @@ function Toggle({ checked, onChange, swatch, label, hint }) {
   )
 }
 
+const BASE_MAPS = [
+  { key: 'street',    label: 'Street',    color: '#E5E7EB', icon: '🗺️' },
+  { key: 'satellite', label: 'Satellite', color: '#1E293B', icon: '🛰️' },
+]
+
 function FilterPanel({
   barangayId, setBarangayId, riskLevel, setRiskLevel, hazard, setHazard,
   showFlood, setShowFlood, showLandslide, setShowLandslide, showBoundaries, setShowBoundaries,
@@ -375,19 +380,25 @@ function FilterPanel({
           {/* Base Map */}
           <div>
             <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1.5">Base Map</div>
-            <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-gray-100">
-              <button
-                onClick={() => setSatellite(false)}
-                className={`py-1.5 text-[11px] font-medium rounded-md transition-all ${!satellite ? 'bg-white text-blue-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
-              >
-                Street
-              </button>
-              <button
-                onClick={() => setSatellite(true)}
-                className={`py-1.5 text-[11px] font-medium rounded-md transition-all ${satellite ? 'bg-white text-blue-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
-              >
-                Satellite
-              </button>
+            <div className="grid grid-cols-2 gap-1.5">
+              {BASE_MAPS.map(bm => {
+                const active = (bm.key === 'satellite') === satellite
+                return (
+                  <button
+                    key={bm.key}
+                    onClick={() => setSatellite(bm.key === 'satellite')}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-medium transition-all ${
+                      active
+                        ? 'bg-blue-50 border-blue-500 text-blue-700'
+                        : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-white'
+                    }`}
+                    aria-pressed={active}
+                  >
+                    <span className="text-sm">{bm.icon}</span>
+                    {bm.label}
+                  </button>
+                )
+              })}
             </div>
           </div>
 
