@@ -380,8 +380,8 @@ export default function PermitDetailPage() {
         const allDocTypes = lookups?.document_types || []
         const requiredTypes = allDocTypes.filter(d => d.is_required)
         const submittedMap = Object.fromEntries((permit.documents || []).map(d => [d.document_type_id, d]))
-        const verifiedDocs = (permit.documents || []).filter(d => d.is_present)
-        const pendingDocs  = (permit.documents || []).filter(d => d.is_pending)
+        const verifiedDocs = (permit.documents || []).filter(d => d.verification_status === 'On File')
+        const pendingDocs  = (permit.documents || []).filter(d => ['For Verification', 'Pending', 'Under Review'].includes(d.verification_status))
         const missingCount = requiredTypes.filter(t => !submittedMap[t.document_type_id]).length
         const total = requiredTypes.length
         const pct = total ? Math.round((verifiedDocs.length / total) * 100) : 0
