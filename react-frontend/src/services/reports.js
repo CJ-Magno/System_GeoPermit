@@ -12,6 +12,11 @@ export const reportService = {
     const res = await client.get('/reports')
     return res.data
   },
+  async autoSummary() {
+    if (USE_MOCK) { await delay(400); return null }
+    const res = await client.get('/reports/auto-summary')
+    return res.data
+  },
   async preview({ report_type, type, barangay_id, date_from, date_to, building_id, building_name, building_type_id, permit_status_id, risk_level }) {
     const rt = report_type || type
     if (USE_MOCK) {
