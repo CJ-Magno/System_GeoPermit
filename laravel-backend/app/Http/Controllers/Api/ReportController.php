@@ -161,12 +161,13 @@ class ReportController extends Controller
         $curPermits     = Permit::whereBetween('created_at', [$curStart, $curEnd])->count();
         $prevPermits    = Permit::whereBetween('created_at', [$prevStart, $prevEnd])->count();
 
-        // Hazard Exposure
-        $totalBuildings = Building::count();
-        $highRisk       = Building::where('risk_level', 'High')->count();
-        $modHighRisk    = Building::where('risk_level', 'Moderate-to-High')->count();
-        $modRisk        = Building::where('risk_level', 'Moderate')->count();
-        $lowRisk        = Building::where('risk_level', 'Low')->count();
+        // Hazard Exposure — risk_level is a PHP accessor, not a DB column; load with assessments
+        $allBuildings   = Building::with('hazardAssessments')->get();
+        $totalBuildings = $allBuildings->count();
+        $highRisk       = $allBuildings->filter(fn ($b) => $b->risk_level === 'High')->count();
+        $modHighRisk    = $allBuildings->filter(fn ($b) => $b->risk_level === 'Moderate-to-High')->count();
+        $modRisk        = $allBuildings->filter(fn ($b) => $b->risk_level === 'Moderate')->count();
+        $lowRisk        = $allBuildings->filter(fn ($b) => $b->risk_level === 'Low')->count();
 
         // Inventory
         $curBuildings   = Building::whereBetween('created_at', [$curStart, $curEnd])->count();
