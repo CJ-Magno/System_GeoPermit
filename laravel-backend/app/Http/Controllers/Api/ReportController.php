@@ -165,20 +165,19 @@ class ReportController extends Controller
     public function download(Report $report): \Illuminate\Http\Response
     {
         $label    = str_replace('_', '-', $report->report_type);
-        $filename = "{$label}_{$report->generated_at->format('Ymd_His')}.docx";
+        $filename = "{$label}_{$report->generated_at->format('Ymd_His')}.rtf";
         $params   = $report->parameters ?? [];
 
-        $phpWord  = $this->buildWordDocument($report, $params);
-
-        $tmpPath  = tempnam(sys_get_temp_dir(), 'geopermit_') . '.docx';
-        $objWriter = \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'Word2007');
+        $phpWord   = $this->buildWordDocument($report, $params);
+        $tmpPath   = tempnam(sys_get_temp_dir(), 'geopermit_') . '.rtf';
+        $objWriter = \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'RTF');
         $objWriter->save($tmpPath);
 
         $content = file_get_contents($tmpPath);
         @unlink($tmpPath);
 
         return response($content, 200, [
-            'Content-Type'        => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'Content-Type'        => 'application/rtf',
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
             'Content-Length'      => strlen($content),
         ]);
