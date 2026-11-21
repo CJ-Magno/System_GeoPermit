@@ -162,88 +162,299 @@ class ReportController extends Controller
         ], 'Report generated.');
     }
 
-    public function download(Report $report): \Symfony\Component\HttpFoundation\StreamedResponse
+    public function download(Report $report): \Illuminate\Http\Response
     {
         $label    = str_replace('_', '-', $report->report_type);
-        $filename = "{$label}_{$report->generated_at->format('Ymd_His')}.csv";
+        $filename = "{$label}_{$report->generated_at->format('Ymd_His')}.docx";
+        $params   = $report->parameters ?? [];
 
-        return response()->streamDownload(function () use ($report) {
-            $out = fopen('php://output', 'w');
+        $phpWord  = $this->buildWordDocument($report, $params);
 
-            switch ($report->report_type) {
-                case 'building_inventory':
-                case 'inventory_summary':
-                    fputcsv($out, ['Building Code', 'Building Name', 'Barangay', 'Type', 'Status']);
-                    Building::with(['buildingType', 'barangay', 'buildingStatus'])
-                        ->chunk(200, function ($rows) use ($out) {
-                            foreach ($rows as $b) {
-                                fputcsv($out, [
-                                    $b->building_code,
-                                    $b->building_name,
-                                    $b->barangay?->barangay_name,
-                                    $b->buildingType?->type_name,
-                                    $b->buildingStatus?->status_name,
-                                ]);
-                            }
-                        });
-                    break;
+        $tmpPath  = tempnam(sys_get_temp_dir(), 'geopermit_') . '.docx';
+        $objWriter = \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'Word2007');
+        $objWriter->save($tmpPath);
 
-                case 'hazard_exposure':
-                    fputcsv($out, ['Building Name', 'Barangay', 'Risk Level']);
-                    Building::with(['barangay', 'hazardAssessments'])
-                        ->chunk(200, function ($rows) use ($out) {
-                            foreach ($rows as $b) {
-                                fputcsv($out, [
-                                    $b->building_name,
-                                    $b->barangay?->barangay_name,
-                                    $b->risk_level ?? 'Unknown',
-                                ]);
-                            }
-                        });
-                    break;
+        $content = file_get_contents($tmpPath);
+        @unlink($tmpPath);
 
-                case 'inspection_findings':
-                    fputcsv($out, ['Permit Number', 'Building', 'Status']);
-                    Permit::with(['building', 'permitStatus'])->whereHas('findings')
-                        ->chunk(200, function ($rows) use ($out) {
-                            foreach ($rows as $p) {
-                                fputcsv($out, [
-                                    $p->permit_number,
-                                    $p->building?->building_name,
-                                    $p->permitStatus?->status_name,
-                                ]);
-                            }
-                        });
-                    break;
+        return response($content, 200, [
+            'Content-Type'        => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+            'Content-Length'      => strlen($content),
+        ]);
+    }
 
-                default: // permit_compliance
-                    fputcsv($out, ['Permit Number', 'Building', 'Type', 'Status', 'Expiry Date']);
-                    $params = $report->parameters ?? [];
-                    Permit::with(['permitType', 'permitStatus', 'building'])
-                        ->when($params['barangay_id']      ?? null, fn ($q) => $q->whereHas('building', fn ($b) => $b->where('barangay_id', $params['barangay_id'])))
-                        ->when($params['date_from']        ?? null, fn ($q) => $q->where('issue_date', '>=', $params['date_from']))
-                        ->when($params['date_to']          ?? null, fn ($q) => $q->where('issue_date', '<=', $params['date_to']))
-                        ->when($params['building_id']      ?? null, fn ($q) => $q->whereHas('building', fn ($b) => $b->where('building_id', $params['building_id'])))
-                        ->when($params['building_name']    ?? null, fn ($q) => $q->whereHas('building', fn ($b) => $b->where('building_name', 'like', "%{$params['building_name']}%")))
-                        ->when($params['building_type_id'] ?? null, fn ($q) => $q->whereHas('building', fn ($b) => $b->where('building_type_id', $params['building_type_id'])))
-                        ->when($params['permit_status_id'] ?? null, fn ($q) => $q->where('permit_status_id', $params['permit_status_id']))
-                        ->chunk(200, function ($rows) use ($out) {
-                            foreach ($rows as $p) {
-                                fputcsv($out, [
-                                    $p->permit_number,
-                                    $p->building?->building_name,
-                                    $p->permitType?->type_name,
-                                    $p->permitStatus?->status_name,
-                                    $p->expiry_date?->toDateString(),
-                                ]);
-                            }
-                        });
+    private function buildWordDocument(Report $report, array $params): \PhpOffice\PhpWord\PhpWord
+    {
+        $phpWord = new \PhpOffice\PhpWord\PhpWord();
+        $phpWord->setDefaultFontName('Calibri');
+        $phpWord->setDefaultFontSize(11);
+
+        $section = $phpWord->addSection([
+            'marginTop'    => 1080,
+            'marginBottom' => 1080,
+            'marginLeft'   => 1260,
+            'marginRight'  => 1260,
+        ]);
+
+        // ── Letterhead ──────────────────────────────────────────────
+        $headerTable = $section->addTable(['borderSize' => 0, 'cellMargin' => 60]);
+        $headerTable->addRow(1200);
+
+        // Left cell – seal placeholder circle
+        $leftCell = $headerTable->addCell(1500, ['valign' => 'center']);
+        $leftCell->addText('⚙', ['bold' => true, 'size' => 36, 'color' => '1D4ED8'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]);
+
+        // Right cell – office text
+        $rightCell = $headerTable->addCell(8000, ['valign' => 'center']);
+        $rightCell->addText('Republic of the Philippines', ['size' => 9, 'color' => '374151'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]);
+        $rightCell->addText('Province of Oriental Mindoro', ['size' => 9, 'color' => '374151'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]);
+        $rightCell->addText('Municipality of Bongabong', ['bold' => true, 'size' => 13, 'color' => '111827'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]);
+        $rightCell->addText('MUNICIPAL ENGINEERING OFFICE', ['bold' => true, 'size' => 14, 'color' => '1D4ED8'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]);
+        $rightCell->addText('GeoPermit – Building Permit Management System', ['size' => 9, 'italic' => true, 'color' => '6B7280'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]);
+
+        // Divider line
+        $section->addText('', [], []);
+        $divTable = $section->addTable();
+        $divTable->addRow(20);
+        $divTable->addCell(null, ['borderBottomSize' => 12, 'borderBottomColor' => '1D4ED8']);
+        $section->addText('', [], []);
+
+        // ── Report title + meta ──────────────────────────────────────
+        $titles = [
+            'permit_compliance' => 'PERMIT COMPLIANCE SUMMARY',
+            'inventory_summary' => 'BUILDING INVENTORY SUMMARY',
+            'building_inventory'=> 'BUILDING INVENTORY SUMMARY',
+            'hazard_exposure'   => 'HAZARD EXPOSURE REPORT',
+            'inspection_findings'=> 'INSPECTION FINDINGS LOG',
+        ];
+        $title = $titles[$report->report_type] ?? strtoupper(str_replace('_', ' ', $report->report_type));
+
+        $section->addText($title, ['bold' => true, 'size' => 16, 'color' => '111827'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER, 'spaceAfter' => 60]);
+        $section->addText(
+            'Date Generated: ' . $report->generated_at->format('F d, Y  h:i A'),
+            ['size' => 9, 'color' => '6B7280'],
+            ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER, 'spaceAfter' => 200]
+        );
+
+        // ── Summary box ──────────────────────────────────────────────
+        [$rows, $summary] = $this->fetchReportData($report->report_type, $params);
+
+        if (!empty($summary)) {
+            $section->addText('SUMMARY', ['bold' => true, 'size' => 10, 'color' => '1D4ED8'], ['spaceAfter' => 80]);
+            $sumTable = $section->addTable([
+                'borderSize'  => 6,
+                'borderColor' => 'BFDBFE',
+                'cellMarginTop'    => 80,
+                'cellMarginBottom' => 80,
+                'cellMarginLeft'   => 160,
+                'cellMarginRight'  => 160,
+            ]);
+            $perRow = 3;
+            $chunks = array_chunk($summary, $perRow);
+            foreach ($chunks as $chunk) {
+                $sumTable->addRow();
+                foreach ($chunk as $item) {
+                    $cell = $sumTable->addCell(3100, ['bgColor' => 'EFF6FF']);
+                    $cell->addText($item['label'], ['size' => 8, 'color' => '6B7280', 'bold' => true]);
+                    $cell->addText((string) $item['value'], ['size' => 16, 'bold' => true, 'color' => '1D4ED8']);
+                }
+                // Pad last row
+                $pad = $perRow - count($chunk);
+                for ($i = 0; $i < $pad; $i++) {
+                    $sumTable->addCell(3100, ['bgColor' => 'F9FAFB']);
+                }
+            }
+            $section->addText('', [], ['spaceAfter' => 160]);
+        }
+
+        // ── Data table ───────────────────────────────────────────────
+        if (!empty($rows)) {
+            $section->addText('RECORDS', ['bold' => true, 'size' => 10, 'color' => '1D4ED8'], ['spaceAfter' => 80]);
+
+            $headers = array_keys($rows[0]);
+            $colCount = count($headers);
+            $colWidth = intdiv(9000, $colCount);
+
+            $dataTable = $section->addTable([
+                'borderSize'  => 6,
+                'borderColor' => 'D1D5DB',
+                'cellMarginTop'    => 80,
+                'cellMarginBottom' => 80,
+                'cellMarginLeft'   => 120,
+                'cellMarginRight'  => 120,
+            ]);
+
+            // Header row
+            $dataTable->addRow(400);
+            foreach ($headers as $h) {
+                $cell = $dataTable->addCell($colWidth, ['bgColor' => '1D4ED8']);
+                $cell->addText(
+                    strtoupper(str_replace('_', ' ', $h)),
+                    ['bold' => true, 'size' => 8, 'color' => 'FFFFFF']
+                );
             }
 
-            fclose($out);
-        }, $filename, [
-            'Content-Type'        => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-        ]);
+            // Data rows
+            foreach ($rows as $i => $row) {
+                $bg = ($i % 2 === 0) ? 'F9FAFB' : 'FFFFFF';
+                $dataTable->addRow(360);
+                foreach ($row as $val) {
+                    $cell = $dataTable->addCell($colWidth, ['bgColor' => $bg]);
+                    $cell->addText((string) ($val ?? '—'), ['size' => 9, 'color' => '374151']);
+                }
+            }
+
+            $section->addText('', [], ['spaceAfter' => 200]);
+            $section->addText(
+                'Total Records: ' . count($rows),
+                ['size' => 9, 'italic' => true, 'color' => '6B7280'],
+                ['spaceAfter' => 400]
+            );
+        }
+
+        // ── Footer / signature ───────────────────────────────────────
+        $section->addText('', [], []);
+        $divTable2 = $section->addTable();
+        $divTable2->addRow(20);
+        $divTable2->addCell(null, ['borderTopSize' => 6, 'borderTopColor' => 'D1D5DB']);
+        $section->addText('', [], []);
+
+        $footTable = $section->addTable(['borderSize' => 0]);
+        $footTable->addRow();
+        $leftFoot = $footTable->addCell(4700);
+        $leftFoot->addText('Prepared by:', ['size' => 9, 'color' => '6B7280']);
+        $leftFoot->addText('', ['size' => 9]);
+        $leftFoot->addText('_______________________________', ['size' => 9, 'color' => '374151']);
+        $leftFoot->addText('Municipal Engineer', ['size' => 9, 'bold' => true, 'color' => '111827']);
+        $leftFoot->addText('Municipal Engineering Office', ['size' => 9, 'color' => '6B7280']);
+        $leftFoot->addText('Bongabong, Oriental Mindoro', ['size' => 9, 'color' => '6B7280']);
+
+        $rightFoot = $footTable->addCell(4700);
+        $rightFoot->addText('This report was generated by:', ['size' => 9, 'color' => '6B7280'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::RIGHT]);
+        $rightFoot->addText('GeoPermit System', ['size' => 9, 'bold' => true, 'color' => '1D4ED8'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::RIGHT]);
+        $rightFoot->addText($report->generated_at->format('M d, Y'), ['size' => 9, 'color' => '6B7280'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::RIGHT]);
+
+        return $phpWord;
+    }
+
+    private function fetchReportData(string $type, array $params): array
+    {
+        $bid  = $params['building_id']      ?? null;
+        $brid = $params['barangay_id']      ?? null;
+        $btid = $params['building_type_id'] ?? null;
+        $psid = $params['permit_status_id'] ?? null;
+        $df   = $params['date_from']        ?? null;
+        $dt   = $params['date_to']          ?? null;
+        $rl   = $params['risk_level']       ?? null;
+        $bn   = $params['building_name']    ?? null;
+
+        switch ($type) {
+            case 'building_inventory':
+            case 'inventory_summary':
+                $buildings = Building::with(['buildingType', 'barangay', 'buildingStatus'])
+                    ->when($brid, fn ($q) => $q->where('barangay_id', $brid))
+                    ->when($bid,  fn ($q) => $q->where('building_id', $bid))
+                    ->when($bn,   fn ($q) => $q->where('building_name', 'like', "%{$bn}%"))
+                    ->when($btid, fn ($q) => $q->where('building_type_id', $btid))
+                    ->get();
+
+                $byType   = $buildings->groupBy(fn ($b) => $b->buildingType?->type_name ?? 'Unknown');
+                $byStatus = $buildings->groupBy(fn ($b) => $b->buildingStatus?->status_name ?? 'Unknown');
+
+                $summary = [
+                    ['label' => 'Total Buildings',    'value' => $buildings->count()],
+                    ['label' => 'Building Types',      'value' => $byType->count()],
+                    ['label' => 'Barangays Covered',   'value' => $buildings->pluck('barangay_id')->unique()->count()],
+                ];
+                foreach ($byStatus as $status => $group) {
+                    $summary[] = ['label' => $status, 'value' => $group->count()];
+                }
+
+                $rows = $buildings->map(fn ($b) => [
+                    'Building Code' => $b->building_code,
+                    'Building Name' => $b->building_name,
+                    'Barangay'      => $b->barangay?->barangay_name ?? '—',
+                    'Type'          => $b->buildingType?->type_name ?? '—',
+                    'Status'        => $b->buildingStatus?->status_name ?? '—',
+                ])->toArray();
+
+                return [$rows, $summary];
+
+            case 'hazard_exposure':
+                $buildings = Building::with(['hazardAssessments.hazardType', 'barangay'])
+                    ->when($brid, fn ($q) => $q->where('barangay_id', $brid))
+                    ->when($bid,  fn ($q) => $q->where('building_id', $bid))
+                    ->when($bn,   fn ($q) => $q->where('building_name', 'like', "%{$bn}%"))
+                    ->get()
+                    ->when($rl, fn ($c) => $c->filter(fn ($b) => $b->risk_level === $rl));
+
+                $byRisk = $buildings->groupBy(fn ($b) => $b->risk_level ?? 'No Data');
+                $summary = [['label' => 'Total Buildings', 'value' => $buildings->count()]];
+                foreach ($byRisk as $level => $group) {
+                    $summary[] = ['label' => $level . ' Risk', 'value' => $group->count()];
+                }
+
+                $rows = $buildings->map(fn ($b) => [
+                    'Building Name' => $b->building_name,
+                    'Barangay'      => $b->barangay?->barangay_name ?? '—',
+                    'Risk Level'    => $b->risk_level ?? 'No Data',
+                ])->toArray();
+
+                return [$rows, $summary];
+
+            case 'inspection_findings':
+                $open     = PermitFinding::where('status', 'Open')->count();
+                $resolved = PermitFinding::where('status', 'Resolved')->count();
+                $summary  = [
+                    ['label' => 'Open Findings',     'value' => $open],
+                    ['label' => 'Resolved Findings', 'value' => $resolved],
+                    ['label' => 'Total Findings',    'value' => $open + $resolved],
+                ];
+
+                $permits = Permit::with(['building', 'permitStatus', 'findings'])
+                    ->whereHas('findings')
+                    ->when($brid, fn ($q) => $q->whereHas('building', fn ($b) => $b->where('barangay_id', $brid)))
+                    ->when($bid,  fn ($q) => $q->whereHas('building', fn ($b) => $b->where('building_id', $bid)))
+                    ->when($bn,   fn ($q) => $q->whereHas('building', fn ($b) => $b->where('building_name', 'like', "%{$bn}%")))
+                    ->get();
+
+                $rows = $permits->map(fn ($p) => [
+                    'Permit Number' => $p->permit_number,
+                    'Building'      => $p->building?->building_name ?? '—',
+                    'Status'        => $p->permitStatus?->status_name ?? '—',
+                    'Open Findings' => $p->findings->where('status', 'Open')->count(),
+                    'Resolved'      => $p->findings->where('status', 'Resolved')->count(),
+                ])->toArray();
+
+                return [$rows, $summary];
+
+            default: // permit_compliance
+                $permits = Permit::with(['permitType', 'permitStatus', 'building'])
+                    ->when($brid, fn ($q) => $q->whereHas('building', fn ($b) => $b->where('barangay_id', $brid)))
+                    ->when($df,   fn ($q) => $q->where('issue_date', '>=', $df))
+                    ->when($dt,   fn ($q) => $q->where('issue_date', '<=', $dt))
+                    ->when($bid,  fn ($q) => $q->whereHas('building', fn ($b) => $b->where('building_id', $bid)))
+                    ->when($bn,   fn ($q) => $q->whereHas('building', fn ($b) => $b->where('building_name', 'like', "%{$bn}%")))
+                    ->when($btid, fn ($q) => $q->whereHas('building', fn ($b) => $b->where('building_type_id', $btid)))
+                    ->when($psid, fn ($q) => $q->where('permit_status_id', $psid))
+                    ->get();
+
+                $byStatus = $permits->groupBy(fn ($p) => $p->permitStatus?->status_name ?? 'Unknown');
+                $summary  = [['label' => 'Total Permits', 'value' => $permits->count()]];
+                foreach ($byStatus as $status => $group) {
+                    $summary[] = ['label' => $status, 'value' => $group->count()];
+                }
+
+                $rows = $permits->map(fn ($p) => [
+                    'Permit Number' => $p->permit_number,
+                    'Building'      => $p->building?->building_name ?? '—',
+                    'Type'          => $p->permitType?->type_name ?? '—',
+                    'Status'        => $p->permitStatus?->status_name ?? '—',
+                    'Expiry Date'   => $p->expiry_date?->toDateString() ?? '—',
+                ])->toArray();
+
+                return [$rows, $summary];
+        }
     }
 }
