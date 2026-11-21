@@ -202,7 +202,7 @@ class ReportController extends Controller
 
         // Left cell – municipal seal logo
         $leftCell = $headerTable->addCell(1500, ['valign' => 'center']);
-        $logoPath = public_path('meo-logo.gif');
+        $logoPath = public_path('meo-logo.png');
         if (file_exists($logoPath)) {
             $leftCell->addImage($logoPath, [
                 'width'     => 85,
