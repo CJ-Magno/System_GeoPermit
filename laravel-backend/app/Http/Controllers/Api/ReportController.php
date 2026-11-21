@@ -39,6 +39,7 @@ class ReportController extends Controller
         $dateFrom       = $request->query('date_from');
         $dateTo         = $request->query('date_to');
         $buildingName   = $request->query('building_name');
+        $buildingId     = $request->query('building_id');
         $buildingTypeId = $request->query('building_type_id');
         $permitStatusId = $request->query('permit_status_id');
         $riskLevel      = $request->query('risk_level');
@@ -48,6 +49,7 @@ class ReportController extends Controller
             case 'inventory_summary':
                 $buildings = Building::with(['buildingType', 'barangay', 'buildingStatus'])
                     ->when($barangayId,     fn ($q) => $q->where('barangay_id', $barangayId))
+                    ->when($buildingId,     fn ($q) => $q->where('building_id', $buildingId))
                     ->when($buildingName,   fn ($q) => $q->where('building_name', 'like', "%{$buildingName}%"))
                     ->when($buildingTypeId, fn ($q) => $q->where('building_type_id', $buildingTypeId))
                     ->get();
@@ -72,6 +74,7 @@ class ReportController extends Controller
             case 'hazard_exposure':
                 $buildings = Building::with(['hazardAssessments.hazardType', 'barangay'])
                     ->when($barangayId,   fn ($q) => $q->where('barangay_id', $barangayId))
+                    ->when($buildingId,   fn ($q) => $q->where('building_id', $buildingId))
                     ->when($buildingName, fn ($q) => $q->where('building_name', 'like', "%{$buildingName}%"))
                     ->get()
                     ->when($riskLevel, fn ($c) => $c->filter(fn ($b) => $b->risk_level === $riskLevel));
@@ -102,6 +105,7 @@ class ReportController extends Controller
                     'table_data' => Permit::with(['building', 'permitStatus', 'findings'])
                         ->whereHas('findings')
                         ->when($barangayId,   fn ($q) => $q->whereHas('building', fn ($b) => $b->where('barangay_id', $barangayId)))
+                        ->when($buildingId,   fn ($q) => $q->whereHas('building', fn ($b) => $b->where('building_id', $buildingId)))
                         ->when($buildingName, fn ($q) => $q->whereHas('building', fn ($b) => $b->where('building_name', 'like', "%{$buildingName}%")))
                         ->get()
                         ->map(fn ($p) => [
@@ -117,6 +121,7 @@ class ReportController extends Controller
                     ->when($barangayId,     fn ($q) => $q->whereHas('building', fn ($b) => $b->where('barangay_id', $barangayId)))
                     ->when($dateFrom,       fn ($q) => $q->where('issue_date', '>=', $dateFrom))
                     ->when($dateTo,         fn ($q) => $q->where('issue_date', '<=', $dateTo))
+                    ->when($buildingId,     fn ($q) => $q->whereHas('building', fn ($b) => $b->where('building_id', $buildingId)))
                     ->when($buildingName,   fn ($q) => $q->whereHas('building', fn ($b) => $b->where('building_name', 'like', "%{$buildingName}%")))
                     ->when($buildingTypeId, fn ($q) => $q->whereHas('building', fn ($b) => $b->where('building_type_id', $buildingTypeId)))
                     ->when($permitStatusId, fn ($q) => $q->where('permit_status_id', $permitStatusId))
@@ -215,10 +220,11 @@ class ReportController extends Controller
                     fputcsv($out, ['Permit Number', 'Building', 'Type', 'Status', 'Expiry Date']);
                     $params = $report->parameters ?? [];
                     Permit::with(['permitType', 'permitStatus', 'building'])
-                        ->when($params['barangay_id']     ?? null, fn ($q) => $q->whereHas('building', fn ($b) => $b->where('barangay_id', $params['barangay_id'])))
-                        ->when($params['date_from']       ?? null, fn ($q) => $q->where('issue_date', '>=', $params['date_from']))
-                        ->when($params['date_to']         ?? null, fn ($q) => $q->where('issue_date', '<=', $params['date_to']))
-                        ->when($params['building_name']   ?? null, fn ($q) => $q->whereHas('building', fn ($b) => $b->where('building_name', 'like', "%{$params['building_name']}%")))
+                        ->when($params['barangay_id']      ?? null, fn ($q) => $q->whereHas('building', fn ($b) => $b->where('barangay_id', $params['barangay_id'])))
+                        ->when($params['date_from']        ?? null, fn ($q) => $q->where('issue_date', '>=', $params['date_from']))
+                        ->when($params['date_to']          ?? null, fn ($q) => $q->where('issue_date', '<=', $params['date_to']))
+                        ->when($params['building_id']      ?? null, fn ($q) => $q->whereHas('building', fn ($b) => $b->where('building_id', $params['building_id'])))
+                        ->when($params['building_name']    ?? null, fn ($q) => $q->whereHas('building', fn ($b) => $b->where('building_name', 'like', "%{$params['building_name']}%")))
                         ->when($params['building_type_id'] ?? null, fn ($q) => $q->whereHas('building', fn ($b) => $b->where('building_type_id', $params['building_type_id'])))
                         ->when($params['permit_status_id'] ?? null, fn ($q) => $q->where('permit_status_id', $params['permit_status_id']))
                         ->chunk(200, function ($rows) use ($out) {

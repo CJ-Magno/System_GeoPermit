@@ -10,6 +10,7 @@ import { Skeleton, SkeletonGroup, ChartSkeleton, TableSkeleton } from '../../com
 import { useToast } from '../../components/ui/Toast'
 import { reportService } from '../../services/reports'
 import { lookupService } from '../../services/lookups'
+import { buildingService } from '../../services/buildings'
 import { formatDateTime } from '../../utils/formatters'
 
 const REPORT_TYPES = [
@@ -145,7 +146,7 @@ function PreviewModal({ open, onClose, report, loading, onDownload, downloading 
 export default function ReportsPage() {
   const toast = useToast()
   const queryClient = useQueryClient()
-  const EMPTY_FILTERS = { barangay_id: '', date_from: '', date_to: '', building_name: '', building_type_id: '', permit_status_id: '', risk_level: '' }
+  const EMPTY_FILTERS = { barangay_id: '', date_from: '', date_to: '', building_id: '', building_type_id: '', permit_status_id: '', risk_level: '' }
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS)
   const [preview, setPreview] = useState(null)
@@ -157,6 +158,7 @@ export default function ReportsPage() {
 
   const { data: reports, isLoading: reportsLoading } = useQuery({ queryKey: ['reports'], queryFn: reportService.list })
   const { data: lookups } = useQuery({ queryKey: ['lookups'], queryFn: lookupService.all })
+  const { data: buildingsData } = useQuery({ queryKey: ['buildings-all'], queryFn: () => buildingService.list({ per_page: 500 }) })
 
   const activeFilterCount = Object.values(appliedFilters).filter(Boolean).length
 
@@ -263,13 +265,19 @@ export default function ReportsPage() {
           {/* Building Name */}
           <div>
             <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Building Name</label>
-            <input
-              type="text"
-              placeholder="Search building…"
-              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
-              value={filters.building_name}
-              onChange={e => setFilters(f => ({ ...f, building_name: e.target.value }))}
-            />
+            <div className="relative">
+              <select
+                className="w-full pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 appearance-none bg-white"
+                value={filters.building_id}
+                onChange={e => setFilters(f => ({ ...f, building_id: e.target.value }))}
+              >
+                <option value="">All buildings</option>
+                {(buildingsData?.data || []).map(b => (
+                  <option key={b.building_id} value={b.building_id}>{b.building_name}</option>
+                ))}
+              </select>
+              <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+            </div>
           </div>
           {/* Building Type */}
           <div>
