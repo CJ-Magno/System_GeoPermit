@@ -270,7 +270,23 @@ class ReportController extends Controller
         $leftCell = $headerTable->addCell(1500, ['valign' => 'center']);
         $logoPath = public_path('meo-logo.png');
         if (file_exists($logoPath)) {
-            $leftCell->addImage($logoPath, [
+            $embedPath = $logoPath;
+            if (function_exists('imagecreatefrompng')) {
+                $src = @imagecreatefrompng($logoPath);
+                if ($src !== false) {
+                    $lw = imagesx($src);
+                    $lh = imagesy($src);
+                    $canvas = imagecreatetruecolor($lw, $lh);
+                    imagefill($canvas, 0, 0, imagecolorallocate($canvas, 255, 255, 255));
+                    imagecopy($canvas, $src, 0, 0, 0, 0, $lw, $lh);
+                    imagedestroy($src);
+                    $embedPath = sys_get_temp_dir() . '/geo_logo_' . uniqid() . '.png';
+                    imagepng($canvas, $embedPath);
+                    imagedestroy($canvas);
+                    register_shutdown_function(fn () => @unlink($embedPath));
+                }
+            }
+            $leftCell->addImage($embedPath, [
                 'width'     => 85,
                 'height'    => 85,
                 'alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER,
@@ -279,17 +295,17 @@ class ReportController extends Controller
 
         // Right cell – office text
         $rightCell = $headerTable->addCell(8000, ['valign' => 'center']);
-        $rightCell->addText('Republic of the Philippines', ['size' => 9, 'color' => '374151'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]);
-        $rightCell->addText('Province of Oriental Mindoro', ['size' => 9, 'color' => '374151'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]);
-        $rightCell->addText('Municipality of Bongabong', ['bold' => true, 'size' => 13, 'color' => '111827'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]);
-        $rightCell->addText('MUNICIPAL ENGINEERING OFFICE', ['bold' => true, 'size' => 14, 'color' => '1D4ED8'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]);
-        $rightCell->addText('GeoPermit – Building Permit Management System', ['size' => 9, 'italic' => true, 'color' => '6B7280'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]);
+        $rightCell->addText('Republic of the Philippines', ['size' => 9, 'color' => '000000'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]);
+        $rightCell->addText('Province of Oriental Mindoro', ['size' => 9, 'color' => '000000'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]);
+        $rightCell->addText('Municipality of Bongabong', ['bold' => true, 'size' => 13, 'color' => '000000'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]);
+        $rightCell->addText('MUNICIPAL ENGINEERING OFFICE', ['bold' => true, 'size' => 14, 'color' => '000000'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]);
+        $rightCell->addText('GeoPermit – Building Permit Management System', ['size' => 9, 'italic' => true, 'color' => '000000'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]);
 
         // Divider line
         $section->addText('', [], []);
         $divTable = $section->addTable();
         $divTable->addRow(20);
-        $divTable->addCell(null, ['borderBottomSize' => 12, 'borderBottomColor' => '1D4ED8']);
+        $divTable->addCell(null, ['borderBottomSize' => 12, 'borderBottomColor' => '000000']);
         $section->addText('', [], []);
 
         // ── Report title + meta ──────────────────────────────────────
@@ -302,10 +318,10 @@ class ReportController extends Controller
         ];
         $title = $titles[$report->report_type] ?? strtoupper(str_replace('_', ' ', $report->report_type));
 
-        $section->addText($title, ['bold' => true, 'size' => 16, 'color' => '111827'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER, 'spaceAfter' => 60]);
+        $section->addText($title, ['bold' => true, 'size' => 16, 'color' => '000000'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER, 'spaceAfter' => 60]);
         $section->addText(
             'Date Generated: ' . $report->generated_at->format('F d, Y  h:i A'),
-            ['size' => 9, 'color' => '6B7280'],
+            ['size' => 9, 'color' => '000000'],
             ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER, 'spaceAfter' => 200]
         );
 
@@ -313,7 +329,7 @@ class ReportController extends Controller
         [$rows, $summary] = $this->fetchReportData($report->report_type, $params);
 
         if (!empty($summary)) {
-            $section->addText('SUMMARY', ['bold' => true, 'size' => 10, 'color' => '1D4ED8'], ['spaceAfter' => 80]);
+            $section->addText('SUMMARY', ['bold' => true, 'size' => 10, 'color' => '000000'], ['spaceAfter' => 80]);
             $sumTable = $section->addTable([
                 'borderSize'  => 6,
                 'borderColor' => 'BFDBFE',
@@ -328,8 +344,8 @@ class ReportController extends Controller
                 $sumTable->addRow();
                 foreach ($chunk as $item) {
                     $cell = $sumTable->addCell(3100, ['bgColor' => 'EFF6FF']);
-                    $cell->addText($item['label'], ['size' => 8, 'color' => '6B7280', 'bold' => true]);
-                    $cell->addText((string) $item['value'], ['size' => 16, 'bold' => true, 'color' => '1D4ED8']);
+                    $cell->addText($item['label'], ['size' => 8, 'color' => '000000', 'bold' => true]);
+                    $cell->addText((string) $item['value'], ['size' => 16, 'bold' => true, 'color' => '000000']);
                 }
                 // Pad last row
                 $pad = $perRow - count($chunk);
@@ -342,7 +358,7 @@ class ReportController extends Controller
 
         // ── Data table ───────────────────────────────────────────────
         if (!empty($rows)) {
-            $section->addText('RECORDS', ['bold' => true, 'size' => 10, 'color' => '1D4ED8'], ['spaceAfter' => 80]);
+            $section->addText('RECORDS', ['bold' => true, 'size' => 10, 'color' => '000000'], ['spaceAfter' => 80]);
 
             $headers = array_keys($rows[0]);
             $colCount = count($headers);
@@ -373,14 +389,14 @@ class ReportController extends Controller
                 $dataTable->addRow(360);
                 foreach ($row as $val) {
                     $cell = $dataTable->addCell($colWidth, ['bgColor' => $bg]);
-                    $cell->addText((string) ($val ?? '—'), ['size' => 9, 'color' => '374151']);
+                    $cell->addText((string) ($val ?? '—'), ['size' => 9, 'color' => '000000']);
                 }
             }
 
             $section->addText('', [], ['spaceAfter' => 200]);
             $section->addText(
                 'Total Records: ' . count($rows),
-                ['size' => 9, 'italic' => true, 'color' => '6B7280'],
+                ['size' => 9, 'italic' => true, 'color' => '000000'],
                 ['spaceAfter' => 400]
             );
         }
@@ -395,17 +411,17 @@ class ReportController extends Controller
         $footTable = $section->addTable(['borderSize' => 0]);
         $footTable->addRow();
         $leftFoot = $footTable->addCell(4700);
-        $leftFoot->addText('Prepared by:', ['size' => 9, 'color' => '6B7280']);
+        $leftFoot->addText('Prepared by:', ['size' => 9, 'color' => '000000']);
         $leftFoot->addText('', ['size' => 9]);
-        $leftFoot->addText('_______________________________', ['size' => 9, 'color' => '374151']);
-        $leftFoot->addText('Municipal Engineer', ['size' => 9, 'bold' => true, 'color' => '111827']);
-        $leftFoot->addText('Municipal Engineering Office', ['size' => 9, 'color' => '6B7280']);
-        $leftFoot->addText('Bongabong, Oriental Mindoro', ['size' => 9, 'color' => '6B7280']);
+        $leftFoot->addText('_______________________________', ['size' => 9, 'color' => '000000']);
+        $leftFoot->addText('Municipal Engineer', ['size' => 9, 'bold' => true, 'color' => '000000']);
+        $leftFoot->addText('Municipal Engineering Office', ['size' => 9, 'color' => '000000']);
+        $leftFoot->addText('Bongabong, Oriental Mindoro', ['size' => 9, 'color' => '000000']);
 
         $rightFoot = $footTable->addCell(4700);
-        $rightFoot->addText('This report was generated by:', ['size' => 9, 'color' => '6B7280'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::RIGHT]);
-        $rightFoot->addText('GeoPermit System', ['size' => 9, 'bold' => true, 'color' => '1D4ED8'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::RIGHT]);
-        $rightFoot->addText($report->generated_at->format('M d, Y'), ['size' => 9, 'color' => '6B7280'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::RIGHT]);
+        $rightFoot->addText('This report was generated by:', ['size' => 9, 'color' => '000000'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::RIGHT]);
+        $rightFoot->addText('GeoPermit System', ['size' => 9, 'bold' => true, 'color' => '000000'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::RIGHT]);
+        $rightFoot->addText($report->generated_at->format('M d, Y'), ['size' => 9, 'color' => '000000'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::RIGHT]);
 
         return $phpWord;
     }
