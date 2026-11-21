@@ -14,16 +14,16 @@ function paginate(arr, page = 1, per = 8) {
 }
 
 export const buildingService = {
-  async list({ search = '', barangay_id = '', building_type_id = '', page = 1 } = {}) {
+  async list({ search = '', barangay_id = '', building_type_id = '', page = 1, per_page } = {}) {
     if (USE_MOCK) {
       await delay()
       let items = mockBuildings
       if (search) items = items.filter(b => b.building_name.toLowerCase().includes(search.toLowerCase()) || b.building_code.includes(search))
       if (barangay_id) items = items.filter(b => b.barangay_id === Number(barangay_id))
       if (building_type_id) items = items.filter(b => b.building_type_id === Number(building_type_id))
-      return paginate(items, page)
+      return paginate(items, page, per_page || 8)
     }
-    const res = await client.get('/buildings', { params: { search, barangay_id, building_type_id, page } })
+    const res = await client.get('/buildings', { params: { search, barangay_id, building_type_id, page, per_page } })
     return res.data
   },
   async get(id) {

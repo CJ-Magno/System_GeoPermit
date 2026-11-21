@@ -41,7 +41,7 @@ class BuildingController extends Controller
             $query->where('building_status_id', $statusId);
         }
 
-        $perPage = min((int) $request->query('per_page', 15), 100);
+        $perPage = min((int) $request->query('per_page', 15), 500);
         $buildings = $query->orderBy('building_name')->paginate($perPage);
 
         return $this->success([
