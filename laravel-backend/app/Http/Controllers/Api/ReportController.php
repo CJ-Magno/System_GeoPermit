@@ -200,9 +200,16 @@ class ReportController extends Controller
         $headerTable = $section->addTable(['borderSize' => 0, 'cellMargin' => 60]);
         $headerTable->addRow(1200);
 
-        // Left cell – seal placeholder circle
+        // Left cell – municipal seal logo
         $leftCell = $headerTable->addCell(1500, ['valign' => 'center']);
-        $leftCell->addText('⚙', ['bold' => true, 'size' => 36, 'color' => '1D4ED8'], ['alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER]);
+        $logoPath = public_path('meo-logo.gif');
+        if (file_exists($logoPath)) {
+            $leftCell->addImage($logoPath, [
+                'width'     => 85,
+                'height'    => 85,
+                'alignment' => \PhpOffice\PhpWord\SimpleType\Jc::CENTER,
+            ]);
+        }
 
         // Right cell – office text
         $rightCell = $headerTable->addCell(8000, ['valign' => 'center']);
