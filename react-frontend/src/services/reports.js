@@ -41,8 +41,11 @@ export const reportService = {
     const res = await client.get(`/reports/${report.report_id}/download`, { responseType: 'blob' })
     const disposition = res.headers['content-disposition'] || ''
     const match = disposition.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i)
-    const filename = match ? decodeURIComponent(match[1]) : `report-${report.report_id}.csv`
-    const url = URL.createObjectURL(res.data)
+    const filename = match ? decodeURIComponent(match[1]) : `report-${report.report_id}.docx`
+    const blob = new Blob([res.data], {
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    })
+    const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
     a.download = filename
