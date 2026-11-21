@@ -1,16 +1,12 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { FileText, BarChart2, Map, Users, Download, Eye, SlidersHorizontal, ChevronDown, Clock, Filter } from 'lucide-react'
+import { FileText, BarChart2, Map, Users, Download, Eye, Clock, TrendingUp, TrendingDown, Minus } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts'
-import Card from '../../components/ui/Card'
-import Button from '../../components/ui/Button'
 import Modal from '../../components/ui/Modal'
 import { Table } from '../../components/ui/Table'
 import { Skeleton, SkeletonGroup, ChartSkeleton, TableSkeleton } from '../../components/ui/Skeleton'
 import { useToast } from '../../components/ui/Toast'
 import { reportService } from '../../services/reports'
-import { lookupService } from '../../services/lookups'
-import { buildingService } from '../../services/buildings'
 import { formatDateTime } from '../../utils/formatters'
 
 const REPORT_TYPES = [
@@ -21,7 +17,6 @@ const REPORT_TYPES = [
     desc: 'Overview of permit statuses across all public buildings.',
     accent: '#1D4ED8',
     iconBg: '#EFF6FF',
-    borderColor: '#BFDBFE',
   },
   {
     key: 'hazard_exposure',
@@ -30,7 +25,6 @@ const REPORT_TYPES = [
     desc: 'Buildings grouped by flood and landslide risk levels.',
     accent: '#B45309',
     iconBg: '#FFFBEB',
-    borderColor: '#FDE68A',
   },
   {
     key: 'inventory_summary',
@@ -39,7 +33,6 @@ const REPORT_TYPES = [
     desc: 'Breakdown of public buildings by type and barangay.',
     accent: '#065F46',
     iconBg: '#ECFDF5',
-    borderColor: '#A7F3D0',
   },
   {
     key: 'inspection_findings',
@@ -48,11 +41,105 @@ const REPORT_TYPES = [
     desc: 'Summary of compliance findings and their resolution status.',
     accent: '#4C1D95',
     iconBg: '#F5F3FF',
-    borderColor: '#DDD6FE',
   },
 ]
 
 const COLORS = ['#2563EB', '#16A34A', '#CA8A04', '#DC2626', '#7C3AED', '#0891B2']
+
+function TrendBadge({ trend, current, previous, label }) {
+  const delta = current - previous
+  if (trend === 'up') {
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 rounded-full px-2 py-0.5">
+        <TrendingUp size={11} /> +{delta} {label}
+      </span>
+    )
+  }
+  if (trend === 'down') {
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-red-600 bg-red-50 rounded-full px-2 py-0.5">
+        <TrendingDown size={11} /> {delta} {label}
+      </span>
+    )
+  }
+  return (
+    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-gray-500 bg-gray-100 rounded-full px-2 py-0.5">
+      <Minus size={11} /> No change {label}
+    </span>
+  )
+}
+
+function CardStats({ reportKey, summary }) {
+  if (!summary) {
+    return (
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Skeleton className="h-5 w-24 rounded-full" />
+        <Skeleton className="h-5 w-32 rounded-full" />
+      </div>
+    )
+  }
+
+  const period = summary.period
+
+  if (reportKey === 'permit_compliance') {
+    const d = summary.permit_compliance
+    return (
+      <div className="mt-3 space-y-1.5">
+        <div className="flex flex-wrap gap-2 items-center">
+          <span className="text-[11px] font-semibold text-gray-700">{d.current} new in {period.current}</span>
+          <TrendBadge trend={d.trend} current={d.current} previous={d.previous} label={`vs ${period.previous}`} />
+        </div>
+        <div className="text-[11px] text-gray-400">Total permits on record: <span className="font-semibold text-gray-600">{d.total}</span></div>
+      </div>
+    )
+  }
+
+  if (reportKey === 'hazard_exposure') {
+    const d = summary.hazard_exposure
+    return (
+      <div className="mt-3 space-y-1.5">
+        <div className="flex flex-wrap gap-1.5">
+          <span className="text-[11px] font-medium text-red-700 bg-red-50 rounded-full px-2 py-0.5">High: {d.high}</span>
+          <span className="text-[11px] font-medium text-orange-700 bg-orange-50 rounded-full px-2 py-0.5">Mod-High: {d.moderate_high}</span>
+          <span className="text-[11px] font-medium text-yellow-700 bg-yellow-50 rounded-full px-2 py-0.5">Moderate: {d.moderate}</span>
+          <span className="text-[11px] font-medium text-green-700 bg-green-50 rounded-full px-2 py-0.5">Low: {d.low}</span>
+        </div>
+        <div className="text-[11px] text-gray-400">Total buildings assessed: <span className="font-semibold text-gray-600">{d.total}</span></div>
+      </div>
+    )
+  }
+
+  if (reportKey === 'inventory_summary') {
+    const d = summary.inventory_summary
+    return (
+      <div className="mt-3 space-y-1.5">
+        <div className="flex flex-wrap gap-2 items-center">
+          <span className="text-[11px] font-semibold text-gray-700">{d.current} added in {period.current}</span>
+          <TrendBadge trend={d.trend} current={d.current} previous={d.previous} label={`vs ${period.previous}`} />
+        </div>
+        <div className="text-[11px] text-gray-400">Total buildings registered: <span className="font-semibold text-gray-600">{d.total}</span></div>
+      </div>
+    )
+  }
+
+  if (reportKey === 'inspection_findings') {
+    const d = summary.inspection_findings
+    return (
+      <div className="mt-3 space-y-1.5">
+        <div className="flex flex-wrap gap-1.5">
+          <span className="text-[11px] font-medium text-red-700 bg-red-50 rounded-full px-2 py-0.5">Open: {d.open}</span>
+          <span className="text-[11px] font-medium text-green-700 bg-green-50 rounded-full px-2 py-0.5">Resolved: {d.resolved}</span>
+        </div>
+        <div className="flex flex-wrap gap-2 items-center">
+          <span className="text-[11px] text-gray-400">{d.current} recorded in {period.current}</span>
+          <TrendBadge trend={d.trend} current={d.current} previous={d.previous} label={`vs ${period.previous}`} />
+        </div>
+      </div>
+    )
+  }
+
+  return null
+}
 
 function PreviewModal({ open, onClose, report, loading, onDownload, downloading }) {
   if (!open) return null
@@ -132,10 +219,19 @@ function PreviewModal({ open, onClose, report, loading, onDownload, downloading 
             </div>
           )}
           <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
-            <Button variant="secondary" onClick={onClose}>Close</Button>
-            <Button onClick={onDownload} disabled={downloading}>
+            <button
+              onClick={onClose}
+              className="px-4 py-2 text-sm font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+            >
+              Close
+            </button>
+            <button
+              onClick={onDownload}
+              disabled={downloading}
+              className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 rounded-lg transition-colors"
+            >
               <Download size={14} /> {downloading ? 'Downloading…' : 'Download Report'}
-            </Button>
+            </button>
           </div>
         </div>
       )}
@@ -146,9 +242,6 @@ function PreviewModal({ open, onClose, report, loading, onDownload, downloading 
 export default function ReportsPage() {
   const toast = useToast()
   const queryClient = useQueryClient()
-  const EMPTY_FILTERS = { barangay_id: '', date_from: '', date_to: '', building_id: '', building_type_id: '', permit_status_id: '', risk_level: '' }
-  const [filters, setFilters] = useState(EMPTY_FILTERS)
-  const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS)
   const [preview, setPreview] = useState(null)
   const [previewType, setPreviewType] = useState(null)
   const [previewLoading, setPreviewLoading] = useState(false)
@@ -157,22 +250,12 @@ export default function ReportsPage() {
   const [loadingKey, setLoadingKey] = useState(null)
 
   const { data: reports, isLoading: reportsLoading } = useQuery({ queryKey: ['reports'], queryFn: reportService.list })
-  const { data: lookups } = useQuery({ queryKey: ['lookups'], queryFn: lookupService.all })
-  const { data: buildingsData } = useQuery({ queryKey: ['buildings-all'], queryFn: () => buildingService.list({ per_page: 500 }) })
-
-  const activeFilterCount = Object.values(appliedFilters).filter(Boolean).length
-
-  const handleApplyFilters = () => setAppliedFilters({ ...filters })
-
-  const handleReset = () => {
-    setFilters(EMPTY_FILTERS)
-    setAppliedFilters(EMPTY_FILTERS)
-  }
+  const { data: summary } = useQuery({ queryKey: ['reports-auto-summary'], queryFn: reportService.autoSummary, refetchInterval: 60_000 })
 
   const handleGenerateDownload = async (reportType) => {
     setLoadingKey(reportType)
     try {
-      const generated = await reportService.generate({ report_type: reportType, ...appliedFilters })
+      const generated = await reportService.generate({ report_type: reportType })
       queryClient.invalidateQueries({ queryKey: ['reports'] })
       await reportService.download(generated)
       toast({ message: 'Report generated successfully.' })
@@ -186,7 +269,7 @@ export default function ReportsPage() {
   const handlePreview = async (reportType) => {
     setPreview(null); setPreviewType(reportType); setPreviewLoading(true)
     try {
-      const data = await reportService.preview({ report_type: reportType, ...appliedFilters })
+      const data = await reportService.preview({ report_type: reportType })
       setPreview(data)
     } catch {
       toast({ message: 'Failed to load preview.', type: 'error' })
@@ -199,7 +282,7 @@ export default function ReportsPage() {
     if (!previewType) return
     setPreviewDownloading(true)
     try {
-      const generated = await reportService.generate({ report_type: previewType, ...appliedFilters })
+      const generated = await reportService.generate({ report_type: previewType })
       queryClient.invalidateQueries({ queryKey: ['reports'] })
       await reportService.download(generated)
     } catch {
@@ -235,141 +318,18 @@ export default function ReportsPage() {
     },
   ]
 
+  const periodLabel = summary?.period
+    ? `${summary.period.current} vs ${summary.period.previous}`
+    : null
+
   return (
     <div className="space-y-5">
-      {/* Filters bar */}
-      <div className="bg-white rounded-lg border border-gray-200">
-        <div className="flex items-center gap-3 px-5 py-3.5 border-b border-gray-100">
-          <div className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center">
-            <SlidersHorizontal size={14} className="text-gray-500" />
-          </div>
-          <h2 className="text-sm font-semibold text-gray-800">Report Filters</h2>
-          <span className="text-xs text-gray-400 ml-1">— applied to all report types below</span>
-        </div>
-        <div className="px-5 py-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-          {/* Barangay */}
-          <div>
-            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Barangay</label>
-            <div className="relative">
-              <select
-                className="w-full pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 appearance-none bg-white"
-                value={filters.barangay_id}
-                onChange={e => setFilters(f => ({ ...f, barangay_id: e.target.value }))}
-              >
-                <option value="">All barangays</option>
-                {lookups?.barangays?.map(b => <option key={b.barangay_id} value={b.barangay_id}>{b.barangay_name}</option>)}
-              </select>
-              <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-            </div>
-          </div>
-          {/* Building Name */}
-          <div>
-            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Building Name</label>
-            <div className="relative">
-              <select
-                className="w-full pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 appearance-none bg-white"
-                value={filters.building_id}
-                onChange={e => setFilters(f => ({ ...f, building_id: e.target.value }))}
-              >
-                <option value="">All buildings</option>
-                {(buildingsData?.data || []).map(b => (
-                  <option key={b.building_id} value={b.building_id}>{b.building_name}</option>
-                ))}
-              </select>
-              <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-            </div>
-          </div>
-          {/* Building Type */}
-          <div>
-            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Building Type</label>
-            <div className="relative">
-              <select
-                className="w-full pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 appearance-none bg-white"
-                value={filters.building_type_id}
-                onChange={e => setFilters(f => ({ ...f, building_type_id: e.target.value }))}
-              >
-                <option value="">All types</option>
-                {lookups?.building_types?.map(t => <option key={t.building_type_id} value={t.building_type_id}>{t.type_name}</option>)}
-              </select>
-              <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-            </div>
-          </div>
-          {/* Permit Status */}
-          <div>
-            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Permit Status</label>
-            <div className="relative">
-              <select
-                className="w-full pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 appearance-none bg-white"
-                value={filters.permit_status_id}
-                onChange={e => setFilters(f => ({ ...f, permit_status_id: e.target.value }))}
-              >
-                <option value="">All statuses</option>
-                {lookups?.permit_statuses?.map(s => <option key={s.permit_status_id} value={s.permit_status_id}>{s.status_name}</option>)}
-              </select>
-              <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-            </div>
-          </div>
-          {/* Hazard Risk Level */}
-          <div>
-            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Hazard Risk Level</label>
-            <div className="relative">
-              <select
-                className="w-full pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 appearance-none bg-white"
-                value={filters.risk_level}
-                onChange={e => setFilters(f => ({ ...f, risk_level: e.target.value }))}
-              >
-                <option value="">All risk levels</option>
-                <option value="High">High</option>
-                <option value="Moderate-to-High">Moderate-to-High</option>
-                <option value="Moderate">Moderate</option>
-                <option value="Low">Low</option>
-              </select>
-              <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-            </div>
-          </div>
-          {/* Date From */}
-          <div>
-            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Date From</label>
-            <input
-              type="date"
-              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
-              value={filters.date_from}
-              onChange={e => setFilters(f => ({ ...f, date_from: e.target.value }))}
-            />
-          </div>
-          {/* Date To */}
-          <div>
-            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Date To</label>
-            <input
-              type="date"
-              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
-              value={filters.date_to}
-              onChange={e => setFilters(f => ({ ...f, date_to: e.target.value }))}
-            />
-          </div>
-          {/* Apply / Reset */}
-          <div className="flex items-end gap-2">
-            <button
-              onClick={handleApplyFilters}
-              className="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors"
-            >
-              <Filter size={12} />
-              Apply Filters
-              {activeFilterCount > 0 && (
-                <span className="ml-0.5 inline-flex items-center justify-center w-4 h-4 rounded-full bg-white text-blue-700 text-[10px] font-bold leading-none">
-                  {activeFilterCount}
-                </span>
-              )}
-            </button>
-            <button
-              onClick={handleReset}
-              className="px-3 py-2 text-xs font-medium text-gray-500 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors whitespace-nowrap"
-            >
-              Reset
-            </button>
-          </div>
-        </div>
-      </div>
+      {/* Period label */}
+      {periodLabel && (
+        <p className="text-xs text-gray-400 font-medium">
+          Auto-summary — comparing <span className="text-gray-600">{periodLabel}</span>
+        </p>
+      )}
 
       {/* Report type cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -377,10 +337,7 @@ export default function ReportsPage() {
           const Icon = rt.icon
           const isLoading = loadingKey === rt.key
           return (
-            <div
-              key={rt.key}
-              className="bg-white rounded-lg border border-gray-200 overflow-hidden"
-            >
+            <div key={rt.key} className="bg-white rounded-lg border border-gray-200 overflow-hidden">
               <div className="h-0.5" style={{ backgroundColor: rt.accent }} />
               <div className="p-5">
                 <div className="flex items-start gap-4">
@@ -392,7 +349,8 @@ export default function ReportsPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-semibold text-gray-800 leading-snug">{rt.label}</div>
-                    <div className="text-xs text-gray-500 mt-1 leading-relaxed">{rt.desc}</div>
+                    <div className="text-xs text-gray-500 mt-0.5 leading-relaxed">{rt.desc}</div>
+                    <CardStats reportKey={rt.key} summary={summary} />
                   </div>
                 </div>
 
@@ -409,7 +367,7 @@ export default function ReportsPage() {
                     onClick={() => handleGenerateDownload(rt.key)}
                     className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 transition-colors"
                   >
-                    <Download size={13} /> {loadingKey === rt.key ? 'Downloading…' : 'Generate'}
+                    <Download size={13} /> {loadingKey === rt.key ? 'Downloading…' : 'Generate & Download'}
                   </button>
                 </div>
               </div>

@@ -108,6 +108,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
         // -------------------------------------------------------------------------
         // Reports — preview & download BEFORE {report}
         // -------------------------------------------------------------------------
+        Route::get('reports/auto-summary',        [ReportController::class, 'autoSummary'])->name('reports.auto-summary');
         Route::get('reports/preview',             [ReportController::class, 'preview'])->name('reports.preview');
         Route::get('reports',                     [ReportController::class, 'index'])->name('reports.index');
         Route::post('reports',                    [ReportController::class, 'generate'])->name('reports.generate');

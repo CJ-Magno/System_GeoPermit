@@ -146,6 +146,72 @@ class ReportController extends Controller
         }
     }
 
+    public function autoSummary(): JsonResponse
+    {
+        $now       = now();
+        $curStart  = $now->copy()->startOfMonth();
+        $curEnd    = $now->copy()->endOfMonth();
+        $prevStart = $now->copy()->subMonth()->startOfMonth();
+        $prevEnd   = $now->copy()->subMonth()->endOfMonth();
+
+        $trend = fn ($cur, $prev) => $cur > $prev ? 'up' : ($cur < $prev ? 'down' : 'flat');
+
+        // Permit Compliance
+        $totalPermits   = Permit::count();
+        $curPermits     = Permit::whereBetween('created_at', [$curStart, $curEnd])->count();
+        $prevPermits    = Permit::whereBetween('created_at', [$prevStart, $prevEnd])->count();
+
+        // Hazard Exposure
+        $totalBuildings = Building::count();
+        $highRisk       = Building::where('risk_level', 'High')->count();
+        $modHighRisk    = Building::where('risk_level', 'Moderate-to-High')->count();
+        $modRisk        = Building::where('risk_level', 'Moderate')->count();
+        $lowRisk        = Building::where('risk_level', 'Low')->count();
+
+        // Inventory
+        $curBuildings   = Building::whereBetween('created_at', [$curStart, $curEnd])->count();
+        $prevBuildings  = Building::whereBetween('created_at', [$prevStart, $prevEnd])->count();
+
+        // Inspection Findings
+        $openFindings     = PermitFinding::where('status', 'Open')->count();
+        $resolvedFindings = PermitFinding::where('status', 'Resolved')->count();
+        $curFindings      = PermitFinding::whereBetween('created_at', [$curStart, $curEnd])->count();
+        $prevFindings     = PermitFinding::whereBetween('created_at', [$prevStart, $prevEnd])->count();
+
+        return $this->success([
+            'period' => [
+                'current'  => $curStart->format('M Y'),
+                'previous' => $prevStart->format('M Y'),
+            ],
+            'permit_compliance' => [
+                'total'    => $totalPermits,
+                'current'  => $curPermits,
+                'previous' => $prevPermits,
+                'trend'    => $trend($curPermits, $prevPermits),
+            ],
+            'hazard_exposure' => [
+                'total'        => $totalBuildings,
+                'high'         => $highRisk,
+                'moderate_high'=> $modHighRisk,
+                'moderate'     => $modRisk,
+                'low'          => $lowRisk,
+            ],
+            'inventory_summary' => [
+                'total'    => $totalBuildings,
+                'current'  => $curBuildings,
+                'previous' => $prevBuildings,
+                'trend'    => $trend($curBuildings, $prevBuildings),
+            ],
+            'inspection_findings' => [
+                'open'     => $openFindings,
+                'resolved' => $resolvedFindings,
+                'current'  => $curFindings,
+                'previous' => $prevFindings,
+                'trend'    => $trend($curFindings, $prevFindings),
+            ],
+        ]);
+    }
+
     public function generate(Request $request): JsonResponse
     {
         $report = Report::create([
