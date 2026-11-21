@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { FileText, BarChart2, Map, Users, Download, Eye, SlidersHorizontal, ChevronDown, Clock } from 'lucide-react'
+import { FileText, BarChart2, Map, Users, Download, Eye, SlidersHorizontal, ChevronDown, Clock, Filter } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
@@ -145,10 +145,9 @@ function PreviewModal({ open, onClose, report, loading, onDownload, downloading 
 export default function ReportsPage() {
   const toast = useToast()
   const queryClient = useQueryClient()
-  const [filters, setFilters] = useState({
-    barangay_id: '', date_from: '', date_to: '',
-    building_name: '', building_type_id: '', permit_status_id: '', risk_level: '',
-  })
+  const EMPTY_FILTERS = { barangay_id: '', date_from: '', date_to: '', building_name: '', building_type_id: '', permit_status_id: '', risk_level: '' }
+  const [filters, setFilters] = useState(EMPTY_FILTERS)
+  const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS)
   const [preview, setPreview] = useState(null)
   const [previewType, setPreviewType] = useState(null)
   const [previewLoading, setPreviewLoading] = useState(false)
@@ -159,10 +158,19 @@ export default function ReportsPage() {
   const { data: reports, isLoading: reportsLoading } = useQuery({ queryKey: ['reports'], queryFn: reportService.list })
   const { data: lookups } = useQuery({ queryKey: ['lookups'], queryFn: lookupService.all })
 
+  const activeFilterCount = Object.values(appliedFilters).filter(Boolean).length
+
+  const handleApplyFilters = () => setAppliedFilters({ ...filters })
+
+  const handleReset = () => {
+    setFilters(EMPTY_FILTERS)
+    setAppliedFilters(EMPTY_FILTERS)
+  }
+
   const handleGenerateDownload = async (reportType) => {
     setLoadingKey(reportType)
     try {
-      const generated = await reportService.generate({ report_type: reportType, ...filters })
+      const generated = await reportService.generate({ report_type: reportType, ...appliedFilters })
       queryClient.invalidateQueries({ queryKey: ['reports'] })
       await reportService.download(generated)
       toast({ message: 'Report generated successfully.' })
@@ -176,7 +184,7 @@ export default function ReportsPage() {
   const handlePreview = async (reportType) => {
     setPreview(null); setPreviewType(reportType); setPreviewLoading(true)
     try {
-      const data = await reportService.preview({ report_type: reportType, ...filters })
+      const data = await reportService.preview({ report_type: reportType, ...appliedFilters })
       setPreview(data)
     } catch {
       toast({ message: 'Failed to load preview.', type: 'error' })
@@ -189,7 +197,7 @@ export default function ReportsPage() {
     if (!previewType) return
     setPreviewDownloading(true)
     try {
-      const generated = await reportService.generate({ report_type: previewType, ...filters })
+      const generated = await reportService.generate({ report_type: previewType, ...appliedFilters })
       queryClient.invalidateQueries({ queryKey: ['reports'] })
       await reportService.download(generated)
     } catch {
@@ -331,13 +339,25 @@ export default function ReportsPage() {
               onChange={e => setFilters(f => ({ ...f, date_to: e.target.value }))}
             />
           </div>
-          {/* Reset */}
-          <div className="flex items-end">
+          {/* Apply / Reset */}
+          <div className="flex items-end gap-2">
             <button
-              onClick={() => setFilters({ barangay_id: '', date_from: '', date_to: '', building_name: '', building_type_id: '', permit_status_id: '', risk_level: '' })}
-              className="w-full py-2 text-xs font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+              onClick={handleApplyFilters}
+              className="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors"
             >
-              Reset Filters
+              <Filter size={12} />
+              Apply Filters
+              {activeFilterCount > 0 && (
+                <span className="ml-0.5 inline-flex items-center justify-center w-4 h-4 rounded-full bg-white text-blue-700 text-[10px] font-bold leading-none">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+            <button
+              onClick={handleReset}
+              className="px-3 py-2 text-xs font-medium text-gray-500 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors whitespace-nowrap"
+            >
+              Reset
             </button>
           </div>
         </div>
