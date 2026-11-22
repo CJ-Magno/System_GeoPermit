@@ -25,14 +25,31 @@ class DashboardController extends Controller
         $openFindings      = PermitFinding::where('status', 'Open')->count();
         $activeUsers       = User::where('is_active', true)->count();
 
-        $permitsByStatus = DB::table('permits')
-            ->select(
-                DB::raw("COALESCE(ps.status_name, 'For Review') as status_name"),
-                DB::raw('COUNT(*) as cnt')
-            )
-            ->leftJoin('permit_statuses as ps', 'permits.permit_status_id', '=', 'ps.permit_status_id')
-            ->whereNull('permits.deleted_at')
-            ->groupBy(DB::raw("COALESCE(ps.status_name, 'For Review')"))
+        // Join FROM permit_statuses so every status appears (even at 0),
+        // and strict-mode GROUP BY only includes columns from the driving table.
+        $permitsByStatus = DB::table('permit_statuses')
+            ->leftJoin('permits', function ($join) {
+                $join->on('permit_statuses.permit_status_id', '=', 'permits.permit_status_id')
+                     ->whereNull('permits.deleted_at');
+            })
+            ->select('permit_statuses.status_name', DB::raw('COUNT(permits.permit_id) as cnt'))
+            ->groupBy('permit_statuses.permit_status_id', 'permit_statuses.status_name')
+            ->get()
+            ->pluck('cnt', 'status_name');
+
+        // Permits with no status assigned fall into For Review
+        $unassigned = DB::table('permits')->whereNull('permit_status_id')->whereNull('deleted_at')->count();
+        if ($unassigned > 0) {
+            $permitsByStatus['For Review'] = ($permitsByStatus['For Review'] ?? 0) + $unassigned;
+        }
+
+        $buildingsByStatus = DB::table('building_statuses')
+            ->leftJoin('buildings', function ($join) {
+                $join->on('building_statuses.building_status_id', '=', 'buildings.building_status_id')
+                     ->whereNull('buildings.deleted_at');
+            })
+            ->select('building_statuses.status_name', DB::raw('COUNT(buildings.building_id) as cnt'))
+            ->groupBy('building_statuses.building_status_id', 'building_statuses.status_name')
             ->get()
             ->pluck('cnt', 'status_name');
 
@@ -84,6 +101,7 @@ class DashboardController extends Controller
                 'high_hazard_buildings'=> $highHazardBuildings,
             ],
             'permits_by_status'      => $permitsByStatus,
+            'buildings_by_status'    => $buildingsByStatus,
             'buildings_by_barangay'  => $buildingsByBarangay,
             'recent_permits'         => $recentPermits,
             'recent_buildings'       => $recentBuildings,

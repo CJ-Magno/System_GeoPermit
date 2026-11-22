@@ -201,6 +201,7 @@ export default function AddBuildingPage() {
       // New building must appear in the list and on the map (with its hazard color) right away
       queryClient.invalidateQueries({ queryKey: ['buildings'] })
       queryClient.invalidateQueries({ queryKey: ['buildings-geojson'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] })
       toast({ message: 'Building record created successfully.' })
       navigate(`/buildings/${data.building_id}`)
     },
