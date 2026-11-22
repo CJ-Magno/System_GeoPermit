@@ -9,12 +9,14 @@ import { formatDate } from '../utils/formatters'
 const QUERY_KEY = ['notifications']
 
 const TYPE_STYLE = {
-  permit_expired:   { icon: FileWarning,   bg: 'bg-red-50',    fg: 'text-red-600' },
-  permit_expiring:  { icon: CalendarClock, bg: 'bg-amber-50',  fg: 'text-amber-600' },
-  finding_open:     { icon: ClipboardList, bg: 'bg-amber-50',  fg: 'text-amber-600' },
-  buildings_review: { icon: ClipboardList, bg: 'bg-blue-50',   fg: 'text-blue-600' },
-  high_risk:        { icon: TriangleAlert, bg: 'bg-red-50',    fg: 'text-red-600' },
-  password_reset:   { icon: KeyRound,      bg: 'bg-purple-50', fg: 'text-purple-600' },
+  permit_expired:       { icon: FileWarning,   bg: 'bg-red-50',    fg: 'text-red-600' },
+  permit_expiring:      { icon: CalendarClock, bg: 'bg-amber-50',  fg: 'text-amber-600' },
+  permit_notice:        { icon: CalendarClock, bg: 'bg-amber-50',  fg: 'text-amber-600' },
+  permit_final_notice:  { icon: FileWarning,   bg: 'bg-red-50',    fg: 'text-red-600' },
+  finding_open:         { icon: ClipboardList, bg: 'bg-amber-50',  fg: 'text-amber-600' },
+  buildings_review:     { icon: ClipboardList, bg: 'bg-blue-50',   fg: 'text-blue-600' },
+  high_risk:            { icon: TriangleAlert, bg: 'bg-red-50',    fg: 'text-red-600' },
+  password_reset:       { icon: KeyRound,      bg: 'bg-purple-50', fg: 'text-purple-600' },
 }
 
 function NotificationItem({ n, onOpen }) {

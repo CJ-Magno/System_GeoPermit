@@ -68,6 +68,16 @@ class PermitResource extends JsonResource
                 ]);
             }),
             'findings_count'     => $this->whenLoaded('findings', fn () => $this->findings->count()),
+            'notice_logs'        => $this->whenLoaded('noticeLogs', function () {
+                $labels = [1 => 'First Notice', 2 => 'Second Notice', 3 => 'Third Notice', 4 => 'Final Notice'];
+                return $this->noticeLogs->map(fn ($log) => [
+                    'id'           => $log->id,
+                    'notice_level' => $log->notice_level,
+                    'notice_label' => $labels[$log->notice_level] ?? 'Notice',
+                    'sent_at'      => $log->sent_at?->toDateString(),
+                    'next_due_at'  => $log->next_due_at?->toDateString(),
+                ]);
+            }),
             'created_at'         => $this->created_at?->toISOString(),
             'updated_at'         => $this->updated_at?->toISOString(),
         ];

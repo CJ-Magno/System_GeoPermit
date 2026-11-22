@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
-import { CheckCircle2, XCircle, Circle, Building2, FileText, ClipboardList, AlertTriangle, ChevronDown, Plus, Pencil, X } from 'lucide-react'
+import { CheckCircle2, XCircle, Circle, Building2, FileText, ClipboardList, AlertTriangle, ChevronDown, Plus, Pencil, X, Bell, CalendarClock } from 'lucide-react'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import { StatusBadge } from '../../components/ui/Badge'
@@ -13,11 +13,19 @@ import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../components/ui/Toast'
 
 const TABS = [
-  { key: 'info', label: 'Permit Info', icon: FileText },
-  { key: 'documents', label: 'Documents', icon: ClipboardList },
-  { key: 'compliance', label: 'Compliance', icon: CheckCircle2 },
-  { key: 'findings', label: 'Findings', icon: AlertTriangle },
+  { key: 'info',      label: 'Permit Info', icon: FileText },
+  { key: 'documents', label: 'Documents',   icon: ClipboardList },
+  { key: 'compliance',label: 'Compliance',  icon: CheckCircle2 },
+  { key: 'findings',  label: 'Findings',    icon: AlertTriangle },
+  { key: 'notices',   label: 'Notices',     icon: Bell },
 ]
+
+const NOTICE_LEVEL_STYLE = {
+  1: { label: 'First Notice',  bg: 'bg-blue-50',   text: 'text-blue-700',  border: 'border-blue-200' },
+  2: { label: 'Second Notice', bg: 'bg-amber-50',  text: 'text-amber-700', border: 'border-amber-200' },
+  3: { label: 'Third Notice',  bg: 'bg-orange-50', text: 'text-orange-700',border: 'border-orange-200' },
+  4: { label: 'Final Notice',  bg: 'bg-red-50',    text: 'text-red-700',   border: 'border-red-200' },
+}
 
 function Field({ label, value }) {
   return (
@@ -544,6 +552,68 @@ export default function PermitDetailPage() {
           )}
         </Card>
       )}
+
+      {tab === 'notices' && (() => {
+        const logs = permit.notice_logs || []
+        const latest = logs[logs.length - 1]
+        const isCompliant = permit.permit_status === 'Compliant'
+        return (
+          <Card title="Compliance Notice History">
+            {/* Summary banner */}
+            {isCompliant ? (
+              <div className="flex items-center gap-2 p-3 mb-5 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700 font-medium">
+                <CheckCircle2 size={16} /> Permit is Compliant — no further notices will be sent.
+              </div>
+            ) : latest ? (
+              <div className={`p-3 mb-5 rounded-lg border text-sm font-medium flex items-start gap-2 ${NOTICE_LEVEL_STYLE[latest.notice_level]?.bg} ${NOTICE_LEVEL_STYLE[latest.notice_level]?.text} ${NOTICE_LEVEL_STYLE[latest.notice_level]?.border}`}>
+                <CalendarClock size={16} className="mt-0.5 shrink-0" />
+                <div>
+                  <div>{NOTICE_LEVEL_STYLE[latest.notice_level]?.label} sent on {latest.sent_at}.</div>
+                  {latest.next_due_at
+                    ? <div className="text-xs font-normal mt-0.5">Next notice scheduled: {latest.next_due_at}</div>
+                    : <div className="text-xs font-normal mt-0.5">Final notice sent — immediate action required.</div>}
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 p-3 mb-5 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-500">
+                <Bell size={16} /> No compliance notices sent yet. First notice fires when expiry date is within 3 days.
+              </div>
+            )}
+
+            {/* Timeline */}
+            {logs.length > 0 ? (
+              <div className="relative pl-6">
+                <div className="absolute left-2 top-0 bottom-0 w-px bg-gray-200" />
+                <div className="space-y-5">
+                  {logs.map((log, i) => {
+                    const s = NOTICE_LEVEL_STYLE[log.notice_level] || {}
+                    const isLast = i === logs.length - 1
+                    return (
+                      <div key={log.id} className="relative">
+                        <div className={`absolute -left-[18px] w-4 h-4 rounded-full border-2 border-white ${s.bg} flex items-center justify-center`}>
+                          <div className={`w-2 h-2 rounded-full ${isLast ? 'bg-current' : 'bg-gray-400'}`} style={{ color: 'inherit' }} />
+                        </div>
+                        <div className={`p-3 rounded-lg border ${s.bg} ${s.border}`}>
+                          <div className={`text-xs font-semibold ${s.text}`}>{log.notice_label}</div>
+                          <div className="text-xs text-gray-600 mt-0.5">Sent: {log.sent_at}</div>
+                          {log.next_due_at && (
+                            <div className="text-xs text-gray-500 mt-0.5">Next scheduled: {log.next_due_at}</div>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <Bell size={32} className="text-gray-300 mx-auto mb-2" />
+                <p className="text-sm text-gray-400">No notices in history.</p>
+              </div>
+            )}
+          </Card>
+        )
+      })()}
     </div>
 
     {/* Add / Edit Finding Modal */}

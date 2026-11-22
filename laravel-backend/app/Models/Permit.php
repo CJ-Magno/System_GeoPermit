@@ -58,6 +58,11 @@ class Permit extends Model
         return $this->hasMany(PermitFinding::class, 'permit_id', 'permit_id');
     }
 
+    public function noticeLogs()
+    {
+        return $this->hasMany(PermitNoticeLog::class, 'permit_id', 'permit_id')->orderBy('notice_level');
+    }
+
     public function getIsExpiredAttribute(): bool
     {
         return $this->expiry_date && $this->expiry_date->isPast();

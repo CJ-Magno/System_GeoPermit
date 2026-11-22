@@ -121,6 +121,7 @@ class PermitController extends Controller
             'building.barangay', 'permitType', 'permitStatus',
             'recordedBy', 'documents.documentType', 'documents.uploadedBy',
             'complianceChecks.checkedBy', 'findings.reportedBy', 'findings.resolvedBy',
+            'noticeLogs',
         ])->find($id);
 
         if (! $permit) {
