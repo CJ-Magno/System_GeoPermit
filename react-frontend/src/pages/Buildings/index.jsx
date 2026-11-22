@@ -220,7 +220,7 @@ export default function BuildingsPage() {
               className="w-full pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white appearance-none"
             >
               <option value="">Select status…</option>
-              {lookups?.building_statuses?.map(s => (
+              {lookups?.building_statuses?.filter(s => s.status_name !== 'Verified').map(s => (
                 <option key={s.building_status_id} value={String(s.building_status_id)}>{s.status_name}</option>
               ))}
             </select>

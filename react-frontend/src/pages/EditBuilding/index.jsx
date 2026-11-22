@@ -159,7 +159,7 @@ export default function EditBuildingPage() {
           </Field>
           <Field label="Record Status" error={errors.building_status_id?.[0]}>
             <select className={inputCls} value={form.building_status_id} onChange={e => set('building_status_id', e.target.value)}>
-              {lookups?.building_statuses?.map(s => <option key={s.building_status_id} value={String(s.building_status_id)}>{s.status_name}</option>)}
+              {lookups?.building_statuses?.filter(s => s.status_name !== 'Verified').map(s => <option key={s.building_status_id} value={String(s.building_status_id)}>{s.status_name}</option>)}
             </select>
           </Field>
         </div>
