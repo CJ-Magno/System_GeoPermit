@@ -14,20 +14,18 @@ export default function StatCard({ title, value, subtitle, icon: Icon, color = '
   const accent = ACCENTS[color] || ACCENTS.blue
   return (
     <div
-      className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex items-start gap-4"
+      className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 flex flex-col"
       style={{ borderTop: `3px solid ${accent.bar}` }}
     >
       <div
-        className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
+        className="w-8 h-8 rounded-lg flex items-center justify-center mb-3"
         style={{ backgroundColor: accent.iconBg }}
       >
-        <Icon size={18} style={{ color: accent.iconColor }} />
+        <Icon size={15} style={{ color: accent.iconColor }} />
       </div>
-      <div className="min-w-0">
-        <div className="text-2xl font-bold text-gray-900 leading-none tabular-nums">{value}</div>
-        <div className="text-sm font-medium text-gray-700 mt-1.5 leading-snug">{title}</div>
-        {subtitle && <div className="text-xs text-gray-400 mt-0.5 leading-tight">{subtitle}</div>}
-      </div>
+      <div className="text-2xl font-bold text-gray-900 leading-none tabular-nums">{value}</div>
+      <div className="text-xs font-semibold text-gray-600 mt-1.5 leading-snug">{title}</div>
+      {subtitle && <div className="text-[10px] text-gray-400 mt-0.5 leading-tight">{subtitle}</div>}
     </div>
   )
 }
