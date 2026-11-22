@@ -87,15 +87,15 @@ class LookupController extends Controller
     public function all(): JsonResponse
     {
         $data = Cache::remember('lookups.all', 3600, fn () => [
-            'barangays'         => Barangay::orderBy('barangay_name')->get(['barangay_id', 'barangay_name']),
-            'building_types'    => BuildingType::orderBy('ownership_type')->orderBy('type_name')->get(['building_type_id', 'type_name', 'ownership_type']),
-            'building_statuses' => BuildingStatus::orderBy('status_name')->get(['building_status_id', 'status_name']),
-            'permit_types'      => PermitType::orderBy('type_name')->get(['permit_type_id', 'type_name']),
-            'permit_statuses'   => PermitStatus::orderBy('status_name')->get(['permit_status_id', 'status_name']),
-            'document_types'    => DocumentType::orderBy('document_name')->get(['document_type_id', 'document_name', 'is_required']),
-            'hazard_types'      => HazardType::orderBy('hazard_name')->get(['hazard_type_id', 'hazard_name']),
-            'hazard_levels'     => HazardLevel::orderBy('severity_order')->get(['hazard_level_id', 'level_name', 'color_code', 'severity_order']),
-            'roles'             => Role::orderBy('role_name')->get(['role_id', 'role_name', 'description']),
+            'barangays'         => Barangay::orderBy('barangay_name')->get(['barangay_id', 'barangay_name'])->values()->toArray(),
+            'building_types'    => BuildingType::orderBy('ownership_type')->orderBy('type_name')->get(['building_type_id', 'type_name', 'ownership_type'])->values()->toArray(),
+            'building_statuses' => BuildingStatus::orderBy('status_name')->get(['building_status_id', 'status_name'])->values()->toArray(),
+            'permit_types'      => PermitType::orderBy('type_name')->get(['permit_type_id', 'type_name'])->values()->toArray(),
+            'permit_statuses'   => PermitStatus::orderBy('status_name')->get(['permit_status_id', 'status_name'])->values()->toArray(),
+            'document_types'    => DocumentType::orderBy('document_name')->get(['document_type_id', 'document_name', 'is_required'])->values()->toArray(),
+            'hazard_types'      => HazardType::orderBy('hazard_name')->get(['hazard_type_id', 'hazard_name'])->values()->toArray(),
+            'hazard_levels'     => HazardLevel::orderBy('severity_order')->get(['hazard_level_id', 'level_name', 'color_code', 'severity_order'])->values()->toArray(),
+            'roles'             => Role::orderBy('role_name')->get(['role_id', 'role_name', 'description'])->values()->toArray(),
         ]);
 
         return $this->success($data);
