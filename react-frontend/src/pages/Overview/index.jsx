@@ -13,10 +13,10 @@ import BaseMap from '../../components/map/BaseMap'
 import BuildingMarker from '../../components/map/BuildingMarker'
 
 const COMPLIANCE_ITEMS = [
-  { key: 'compliant',  label: 'Compliant',  color: '#059669', bg: '#D1FAE5' },
-  { key: 'forReview',  label: 'For Review',  color: '#D97706', bg: '#FEF3C7' },
-  { key: 'incomplete', label: 'Incomplete',  color: '#DC2626', bg: '#FEE2E2' },
-  { key: 'noRecord',   label: 'No Record',   color: '#9CA3AF', bg: '#F3F4F6' },
+  { key: 'verified',  label: 'Verified',    color: '#059669', bg: '#D1FAE5' },
+  { key: 'forReview', label: 'For Review',  color: '#D97706', bg: '#FEF3C7' },
+  { key: 'expired',   label: 'Expired',     color: '#DC2626', bg: '#FEE2E2' },
+  { key: 'revoked',   label: 'Revoked',     color: '#9CA3AF', bg: '#F3F4F6' },
 ]
 
 function ComplianceBar({ label, count, total, color, bg }) {
@@ -57,12 +57,12 @@ export default function OverviewPage() {
   const highHazard       = stats?.totals?.high_hazard_buildings || 0
 
   const byStatus  = stats?.permits_by_status || {}
-  const compliant = byStatus['Compliant'] || 0
-  const forReview = (byStatus['For Review'] || 0) + (byStatus['For review'] || 0) + (byStatus['Needs Review'] || 0) + (byStatus['Needs review'] || 0)
-  const incomplete = byStatus['Incomplete'] || 0
-  const noRecord   = (byStatus['No permit record'] || 0) + (byStatus['No Permit Record'] || 0)
+  const verified  = byStatus['Verified']  || 0
+  const forReview = byStatus['For Review'] || 0
+  const expired   = byStatus['Expired']   || 0
+  const revoked   = byStatus['Revoked']   || 0
 
-  const counts = { compliant, forReview, incomplete, noRecord }
+  const counts = { verified, forReview, expired, revoked }
   const recentBuildings = stats?.recent_buildings || []
 
   const tableColumns = [
@@ -87,7 +87,7 @@ export default function OverviewPage() {
         <StatCard loading={statsLoading} title="Public Buildings"       value={publicBuildings}  subtitle="Government-owned"            icon={Building2}     color="blue"    />
         <StatCard loading={statsLoading} title="Private Buildings"      value={privateBuildings} subtitle="Privately-owned"             icon={Building2}     color="gray"    />
         <StatCard loading={statsLoading} title="Permit Records"         value={totalPermits}     subtitle="Existing records on file"    icon={FileText}      color="emerald" />
-        <StatCard loading={statsLoading} title="For Compliance Review"  value={forReview}        subtitle="Needs staff attention"       icon={AlertCircle}   color="amber"   />
+        <StatCard loading={statsLoading} title="For Review"             value={forReview}        subtitle="Needs staff attention"       icon={AlertCircle}   color="amber"   />
         <StatCard loading={statsLoading} title="High Hazard Exposure"   value={highHazard}       subtitle="Based on available data"     icon={TriangleAlert} color="red"     />
       </div>
 

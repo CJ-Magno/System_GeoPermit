@@ -60,10 +60,10 @@ export default function PermitsPage() {
   const { data: stats, isLoading: statsLoading } = useQuery({ queryKey: ['dashboard-stats'], queryFn: dashboardService.stats })
 
   const byStatus  = stats?.permits_by_status || {}
-  const compliant = statsLoading ? null : (byStatus['Compliant'] || 0)
-  const forReview = statsLoading ? null : ((byStatus['For Review'] || 0) + (byStatus['For review'] || 0) + (byStatus['Needs Review'] || 0))
-  const incomplete= statsLoading ? null : (byStatus['Incomplete'] || 0)
-  const noRecord  = statsLoading ? null : ((byStatus['No permit record'] || 0) + (byStatus['No Permit Record'] || 0))
+  const verified  = statsLoading ? null : (byStatus['Verified'] || 0)
+  const forReview = statsLoading ? null : (byStatus['For Review'] || 0)
+  const expired   = statsLoading ? null : (byStatus['Expired'] || 0)
+  const revoked   = statsLoading ? null : (byStatus['Revoked'] || 0)
   const total     = data?.meta?.total ?? null
 
   const columns = [
@@ -113,10 +113,10 @@ export default function PermitsPage() {
     <>
     <div className="space-y-5">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard loading={statsLoading} title="Compliant"        value={compliant}  subtitle="Up to date"        icon={FileCheck}      color="emerald" />
-        <StatCard loading={statsLoading} title="For Review"       value={forReview}  subtitle="Needs attention"   icon={ClipboardCheck} color="amber"   />
-        <StatCard loading={statsLoading} title="Incomplete"       value={incomplete} subtitle="Missing documents" icon={FileX}          color="red"     />
-        <StatCard loading={statsLoading} title="No Permit Record" value={noRecord}   subtitle="Not on file"       icon={AlertCircle}    color="blue"    />
+        <StatCard loading={statsLoading} title="Verified"   value={verified}  subtitle="All requirements met"  icon={FileCheck}      color="emerald" />
+        <StatCard loading={statsLoading} title="For Review" value={forReview} subtitle="Needs attention"       icon={ClipboardCheck} color="amber"   />
+        <StatCard loading={statsLoading} title="Expired"    value={expired}   subtitle="Past expiry date"      icon={FileX}          color="red"     />
+        <StatCard loading={statsLoading} title="Revoked"    value={revoked}   subtitle="Permit cancelled"      icon={AlertCircle}    color="gray"    />
       </div>
 
       <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
@@ -201,7 +201,7 @@ export default function PermitsPage() {
               className="w-full pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white appearance-none"
             >
               <option value="">Select status…</option>
-              {lookups?.permit_statuses?.map(s => (
+              {lookups?.permit_statuses?.filter(s => s.status_name !== 'Verified').map(s => (
                 <option key={s.permit_status_id} value={String(s.permit_status_id)}>{s.status_name}</option>
               ))}
             </select>
