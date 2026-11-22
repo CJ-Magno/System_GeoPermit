@@ -25,10 +25,13 @@ class DashboardController extends Controller
         $openFindings      = PermitFinding::where('status', 'Open')->count();
         $activeUsers       = User::where('is_active', true)->count();
 
-        $permitsByStatus = Permit::select('permit_statuses.status_name', DB::raw('COUNT(*) as count'))
-            ->join('permit_statuses', 'permits.permit_status_id', '=', 'permit_statuses.permit_status_id')
+        $permitsByStatus = Permit::select(
+                DB::raw("COALESCE(permit_statuses.status_name, 'For Review') as status_name"),
+                DB::raw('COUNT(*) as count')
+            )
+            ->leftJoin('permit_statuses', 'permits.permit_status_id', '=', 'permit_statuses.permit_status_id')
             ->whereNull('permits.deleted_at')
-            ->groupBy('permit_statuses.status_name')
+            ->groupBy(DB::raw("COALESCE(permit_statuses.status_name, 'For Review')"))
             ->get()
             ->pluck('count', 'status_name');
 
