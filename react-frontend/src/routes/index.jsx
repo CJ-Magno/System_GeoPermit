@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import AppLayout from '../layouts/AppLayout'
+import ErrorBoundary from '../components/ui/ErrorBoundary'
 
 // Each page is its own chunk, downloaded only when first visited (smaller initial load)
 const LoginPage = lazy(() => import('../pages/Login'))
@@ -36,6 +37,7 @@ function RoleGuard({ roles, children }) {
 
 export default function AppRoutes() {
   return (
+    <ErrorBoundary>
     <Suspense fallback={null}>
     <Routes>
       <Route path="/login" element={<LoginPage />} />
@@ -69,5 +71,6 @@ export default function AppRoutes() {
       </Route>
     </Routes>
     </Suspense>
+    </ErrorBoundary>
   )
 }

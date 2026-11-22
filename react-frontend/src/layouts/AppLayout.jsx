@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import { initials } from '../utils/formatters'
 import Modal from '../components/ui/Modal'
 import NotificationBell from '../components/NotificationBell'
+import ErrorBoundary from '../components/ui/ErrorBoundary'
 import {
   LayoutDashboard, Building2, FileText, Map, BarChart2, Users,
   ChevronDown, Menu, X, LogOut, User, Activity,
@@ -268,9 +269,11 @@ export default function AppLayout() {
         <PageHeader onLogout={openLogout} />
 
         <main className="flex-1 overflow-y-auto p-6 bg-gray-50 isolate">
-          <Suspense fallback={null}>
-            <Outlet />
-          </Suspense>
+          <ErrorBoundary>
+            <Suspense fallback={<div className="flex items-center justify-center min-h-[200px]"><div className="w-6 h-6 rounded-full border-2 border-blue-600 border-t-transparent animate-spin" /></div>}>
+              <Outlet />
+            </Suspense>
+          </ErrorBoundary>
         </main>
       </div>
 
