@@ -37,10 +37,17 @@ class DashboardController extends Controller
             ->get()
             ->pluck('cnt', 'status_name');
 
-        // Permits with no status assigned fall into For Review
-        $unassigned = DB::table('permits')->whereNull('permit_status_id')->whereNull('deleted_at')->count();
-        if ($unassigned > 0) {
-            $permitsByStatus['For Review'] = ($permitsByStatus['For Review'] ?? 0) + $unassigned;
+        // Permits with null OR orphaned (deleted status) permit_status_id → For Review
+        $validPermitStatusIds = DB::table('permit_statuses')->pluck('permit_status_id')->toArray();
+        $unaccountedPermits = DB::table('permits')
+            ->whereNull('deleted_at')
+            ->where(function ($q) use ($validPermitStatusIds) {
+                $q->whereNull('permit_status_id')
+                  ->orWhereNotIn('permit_status_id', $validPermitStatusIds);
+            })
+            ->count();
+        if ($unaccountedPermits > 0) {
+            $permitsByStatus['For Review'] = ($permitsByStatus['For Review'] ?? 0) + $unaccountedPermits;
         }
 
         $buildingsByStatus = DB::table('building_statuses')
@@ -52,6 +59,19 @@ class DashboardController extends Controller
             ->groupBy('building_statuses.building_status_id', 'building_statuses.status_name')
             ->get()
             ->pluck('cnt', 'status_name');
+
+        // Buildings with null OR orphaned building_status_id → For Review
+        $validBldgStatusIds = DB::table('building_statuses')->pluck('building_status_id')->toArray();
+        $unaccountedBuildings = DB::table('buildings')
+            ->whereNull('deleted_at')
+            ->where(function ($q) use ($validBldgStatusIds) {
+                $q->whereNull('building_status_id')
+                  ->orWhereNotIn('building_status_id', $validBldgStatusIds);
+            })
+            ->count();
+        if ($unaccountedBuildings > 0) {
+            $buildingsByStatus['For Review'] = ($buildingsByStatus['For Review'] ?? 0) + $unaccountedBuildings;
+        }
 
         $buildingsByBarangay = Building::select('barangays.barangay_name', DB::raw('COUNT(*) as count'))
             ->join('barangays', 'buildings.barangay_id', '=', 'barangays.barangay_id')
