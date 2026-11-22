@@ -29,7 +29,7 @@ class LookupController extends Controller
     public function buildingTypes(): JsonResponse
     {
         return $this->success(
-            BuildingType::orderBy('type_name')->get(['building_type_id', 'type_name'])
+            BuildingType::orderBy('ownership_type')->orderBy('type_name')->get(['building_type_id', 'type_name', 'ownership_type'])
         );
     }
 
@@ -87,7 +87,7 @@ class LookupController extends Controller
     {
         return $this->success([
             'barangays'         => Barangay::orderBy('barangay_name')->get(['barangay_id', 'barangay_name']),
-            'building_types'    => BuildingType::orderBy('type_name')->get(['building_type_id', 'type_name']),
+            'building_types'    => BuildingType::orderBy('ownership_type')->orderBy('type_name')->get(['building_type_id', 'type_name', 'ownership_type']),
             'building_statuses' => BuildingStatus::orderBy('status_name')->get(['building_status_id', 'status_name']),
             'permit_types'      => PermitType::orderBy('type_name')->get(['permit_type_id', 'type_name']),
             'permit_statuses'   => PermitStatus::orderBy('status_name')->get(['permit_status_id', 'status_name']),

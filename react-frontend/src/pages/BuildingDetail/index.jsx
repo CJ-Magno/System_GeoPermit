@@ -189,6 +189,11 @@ export default function BuildingDetailPage() {
               <h2 className="text-lg font-semibold text-gray-900">{building.building_name}</h2>
               <div className="flex flex-wrap items-center gap-2 mt-1.5">
                 <StatusBadge status={building.building_status} />
+                {building.ownership_type && (
+                  <span className={`text-xs font-medium px-2 py-0.5 rounded ${building.ownership_type === 'Public' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>
+                    {building.ownership_type} Building
+                  </span>
+                )}
                 {building.building_type && <span className="text-xs text-gray-600 bg-gray-100 px-2 py-0.5 rounded">{building.building_type}</span>}
                 {building.barangay_name && (
                   <span className="flex items-center gap-1 text-xs text-gray-500">
@@ -226,6 +231,7 @@ export default function BuildingDetailPage() {
           <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-5">
             <Field label="Building Code" value={building.building_code} />
             <Field label="Building Name" value={building.building_name} />
+            <Field label="Ownership Type" value={building.ownership_type ? `${building.ownership_type} Building` : null} />
             <Field label="Type" value={building.building_type} />
             <Field label="Status" value={<StatusBadge status={building.building_status} />} />
             <Field label="Barangay" value={building.barangay_name} />

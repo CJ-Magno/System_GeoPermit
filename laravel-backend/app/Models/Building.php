@@ -12,7 +12,7 @@ class Building extends Model
     protected $primaryKey = 'building_id';
 
     protected $fillable = [
-        'building_code', 'building_name', 'building_type_id', 'building_status_id',
+        'building_code', 'building_name', 'ownership_type', 'building_type_id', 'building_status_id',
         'barangay_id', 'street_address', 'managing_office', 'year_built', 'description',
         'latitude', 'longitude', 'elevation_m', 'coordinate_source',
         'verified_at', 'verified_by', 'created_by',

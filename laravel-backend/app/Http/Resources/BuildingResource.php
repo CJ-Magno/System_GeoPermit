@@ -11,8 +11,9 @@ class BuildingResource extends JsonResource
     {
         return [
             'building_id'        => $this->building_id,
-            'building_code'      => $this->building_code,
-            'building_name'      => $this->building_name,
+            'building_code'           => $this->building_code,
+            'building_name'           => $this->building_name,
+            'ownership_type'          => $this->ownership_type,
             'street_address'     => $this->street_address,
             'managing_office'    => $this->managing_office,
             'year_built'         => $this->year_built,

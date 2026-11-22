@@ -76,6 +76,7 @@ export default function EditBuildingPage() {
     if (building && lookups && !form) {
       setForm({
         building_name: building.building_name || '',
+        ownership_type: building.ownership_type || '',
         building_type_id: building.building_type_id || '',
         building_status_id: building.building_status_id || '',
         barangay_id: building.barangay_id || '',
@@ -132,6 +133,7 @@ export default function EditBuildingPage() {
     setErrors({})
     const errs = {}
     if (!form.building_name) errs.building_name = ['Building name is required.']
+    if (!form.ownership_type) errs.ownership_type = ['Ownership type is required.']
     if (!form.building_type_id) errs.building_type_id = ['Building type is required.']
     if (!form.barangay_id) errs.barangay_id = ['Barangay is required.']
     if ((form.latitude || form.longitude) && !isInsideBongabong(form.latitude, form.longitude)) errs.latitude = ['Location must be inside Bongabong, Oriental Mindoro.']
@@ -149,10 +151,19 @@ export default function EditBuildingPage() {
           <Field label="Building Name" required error={errors.building_name?.[0]}>
             <input className={inputCls} value={form.building_name} onChange={e => set('building_name', e.target.value)} />
           </Field>
+          <Field label="Ownership Type" required error={errors.ownership_type?.[0]}>
+            <select className={inputCls} value={form.ownership_type} onChange={e => { set('ownership_type', e.target.value); set('building_type_id', '') }}>
+              <option value="">Select ownership…</option>
+              <option value="Public">Public</option>
+              <option value="Private">Private</option>
+            </select>
+          </Field>
           <Field label="Building Type" required error={errors.building_type_id?.[0]}>
-            <select className={inputCls} value={form.building_type_id} onChange={e => set('building_type_id', e.target.value)}>
-              <option value="">Select type…</option>
-              {lookups?.building_types?.map(t => <option key={t.building_type_id} value={String(t.building_type_id)}>{t.type_name}</option>)}
+            <select className={inputCls} value={form.building_type_id} onChange={e => set('building_type_id', e.target.value)} disabled={!form.ownership_type}>
+              <option value="">{form.ownership_type ? 'Select type…' : 'Select ownership first…'}</option>
+              {lookups?.building_types
+                ?.filter(t => t.ownership_type === form.ownership_type || String(t.building_type_id) === String(form.building_type_id))
+                .map(t => <option key={t.building_type_id} value={String(t.building_type_id)}>{t.type_name}</option>)}
             </select>
           </Field>
           <Field label="Record Status" error={errors.building_status_id?.[0]}>

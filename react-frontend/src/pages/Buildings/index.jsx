@@ -86,6 +86,13 @@ export default function BuildingsPage() {
     },
     { key: 'building_type', label: 'Type', render: r => <span className="text-sm text-gray-600">{r.building_type || '—'}</span> },
     {
+      key: 'ownership_type',
+      label: 'Ownership',
+      render: r => r.ownership_type
+        ? <span className={`text-xs font-medium px-2 py-0.5 rounded ${r.ownership_type === 'Public' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{r.ownership_type}</span>
+        : <span className="text-gray-300">—</span>,
+    },
+    {
       key: 'coords',
       label: 'Coordinates',
       render: r => r.latitude

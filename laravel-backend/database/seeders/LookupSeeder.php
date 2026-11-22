@@ -32,16 +32,32 @@ class LookupSeeder extends Seeder
             Barangay::firstOrCreate(['barangay_name' => $name]);
         }
 
-        // Building types
+        // Building types — categorized by ownership type
         $buildingTypes = [
-            'Health Facility', 'Government Office', 'Market',
-            'Education', 'Emergency Facility', 'Sports Facility',
-            'Multipurpose Hall', 'Barangay Hall', 'Church / Religious',
-            'Commercial Building', 'Infrastructure / Utility',
+            ['type_name' => 'Government Building',                     'ownership_type' => 'Public'],
+            ['type_name' => 'Educational Building',                    'ownership_type' => 'Public'],
+            ['type_name' => 'Healthcare Building',                     'ownership_type' => 'Public'],
+            ['type_name' => 'Public Safety Building',                  'ownership_type' => 'Public'],
+            ['type_name' => 'Cultural and Community Building',         'ownership_type' => 'Public'],
+            ['type_name' => 'Emergency and Disaster Management Building', 'ownership_type' => 'Public'],
+            ['type_name' => 'Public Market and Transport Building',    'ownership_type' => 'Public'],
+            ['type_name' => 'Recreational Building',                   'ownership_type' => 'Public'],
+            ['type_name' => 'Other',                                   'ownership_type' => 'Public'],
+            ['type_name' => 'Residential Building',                    'ownership_type' => 'Private'],
+            ['type_name' => 'Commercial Building',                     'ownership_type' => 'Private'],
+            ['type_name' => 'Industrial Building',                     'ownership_type' => 'Private'],
+            ['type_name' => 'Educational Building',                    'ownership_type' => 'Private'],
+            ['type_name' => 'Healthcare Building',                     'ownership_type' => 'Private'],
+            ['type_name' => 'Hospitality Building',                    'ownership_type' => 'Private'],
+            ['type_name' => 'Recreational Building',                   'ownership_type' => 'Private'],
+            ['type_name' => 'Other',                                   'ownership_type' => 'Private'],
         ];
 
         foreach ($buildingTypes as $type) {
-            BuildingType::firstOrCreate(['type_name' => $type]);
+            BuildingType::firstOrCreate(
+                ['type_name' => $type['type_name'], 'ownership_type' => $type['ownership_type']],
+                $type
+            );
         }
 
         // Building statuses
