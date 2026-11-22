@@ -213,7 +213,7 @@ export default function AddPermitPage() {
             <Field label='Permit Status' error={errors.permit_status_id?.[0]}>
               <select className={inputCls} value={form.permit_status_id} onChange={e => set('permit_status_id', e.target.value)}>
                 <option value=''>Select status...</option>
-                {lookups?.permit_statuses?.map(s => (
+                {lookups?.permit_statuses?.filter(s => s.status_name !== 'Verified').map(s => (
                   <option key={s.permit_status_id ?? s} value={s.permit_status_id ?? s}>{s.status_name ?? s}</option>
                 ))}
               </select>

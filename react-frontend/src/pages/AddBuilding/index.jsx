@@ -146,12 +146,20 @@ export default function AddBuildingPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const queryClient = useQueryClient()
-  const [form, setForm] = useState({ building_name: '', ownership_type: '', building_type_id: '', building_status_id: '2', barangay_id: '', street_address: '', managing_office: '', year_built: '', description: '', latitude: '', longitude: '', elevation_m: '', coordinate_source: 'GPS', hazards: [] })
+  const [form, setForm] = useState({ building_name: '', ownership_type: '', building_type_id: '', building_status_id: '', barangay_id: '', street_address: '', managing_office: '', year_built: '', description: '', latitude: '', longitude: '', elevation_m: '', coordinate_source: 'GPS', hazards: [] })
   const [errors, setErrors] = useState({})
   const [hazardsTouched, setHazardsTouched] = useState(false)
   const [coords, setCoords] = useState(null)
 
   const { data: lookups, isLoading: lookupsLoading } = useQuery({ queryKey: ['lookups'], queryFn: lookupService.all })
+
+  // Default building status to "For Review" once lookups are available
+  useEffect(() => {
+    if (lookups && !form.building_status_id) {
+      const forReview = lookups.building_statuses?.find(s => s.status_name === 'For Review')
+      if (forReview) set('building_status_id', String(forReview.building_status_id))
+    }
+  }, [lookups])
 
   // Detect hazards shortly after the location stops changing (only for points inside Bongabong)
   useEffect(() => {

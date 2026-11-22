@@ -62,7 +62,7 @@ class LookupSeeder extends Seeder
 
         // Building statuses
         $buildingStatuses = [
-            'Verified', 'Needs Review', 'For Assessment',
+            'For Review', 'Verified',
             'Under Construction', 'Under Renovation', 'Condemned',
         ];
 
@@ -83,8 +83,8 @@ class LookupSeeder extends Seeder
 
         // Permit statuses
         $permitStatuses = [
-            'Compliant', 'Incomplete', 'For Review',
-            'Expired', 'Revoked', 'Pending',
+            'For Review', 'Verified',
+            'Expired', 'Revoked',
         ];
 
         foreach ($permitStatuses as $status) {

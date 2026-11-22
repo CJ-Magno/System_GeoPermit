@@ -82,7 +82,7 @@ class PermitController extends Controller
         }
 
         if (empty($validated['permit_status_id'])) {
-            $defaultStatus = PermitStatus::where('status_name', 'Incomplete')->first()
+            $defaultStatus = PermitStatus::where('status_name', 'For Review')->first()
                 ?? PermitStatus::first();
             $validated['permit_status_id'] = $defaultStatus?->permit_status_id;
         }
@@ -255,7 +255,7 @@ class PermitController extends Controller
     private function syncPermitStatus(Permit $permit): void
     {
         // Never override terminal statuses set by MEO staff
-        $lockedStatuses = ['Expired', 'Revoked', 'No permit record'];
+        $lockedStatuses = ['Expired', 'Revoked'];
         if (in_array($permit->permitStatus?->status_name, $lockedStatuses)) {
             return;
         }
@@ -271,17 +271,8 @@ class PermitController extends Controller
             ->whereHas('documentType', fn ($q) => $q->where('is_required', true))
             ->count();
 
-        $anySubmitted = PermitDocument::where('permit_id', $permit->permit_id)
-            ->whereHas('documentType', fn ($q) => $q->where('is_required', true))
-            ->count();
-
-        if ($onFileCount >= $requiredTotal) {
-            $targetStatus = 'Compliant';
-        } elseif ($anySubmitted > 0) {
-            $targetStatus = 'For Review';
-        } else {
-            $targetStatus = 'Incomplete';
-        }
+        // All required docs on file → Verified; anything else → For Review
+        $targetStatus = ($onFileCount >= $requiredTotal) ? 'Verified' : 'For Review';
 
         $status = PermitStatus::where('status_name', $targetStatus)->first();
         if ($status && $permit->permit_status_id !== $status->permit_status_id) {
@@ -304,18 +295,13 @@ class PermitController extends Controller
             return;
         }
 
-        $hasCompliant = Permit::where('building_id', $building->building_id)
+        $hasVerified = Permit::where('building_id', $building->building_id)
             ->whereNull('deleted_at')
-            ->whereHas('permitStatus', fn ($q) => $q->where('status_name', 'Compliant'))
+            ->whereHas('permitStatus', fn ($q) => $q->where('status_name', 'Verified'))
             ->exists();
 
-        if (! $hasCompliant) {
-            return;
-        }
-
-        // Prefer "Active"; fall back to "Verified" if that's what exists in the DB
-        $target = BuildingStatus::where('status_name', 'Active')->first()
-            ?? BuildingStatus::where('status_name', 'Verified')->first();
+        $targetName = $hasVerified ? 'Verified' : 'For Review';
+        $target = BuildingStatus::where('status_name', $targetName)->first();
 
         if ($target && $building->building_status_id !== $target->building_status_id) {
             $building->update(['building_status_id' => $target->building_status_id]);
