@@ -190,7 +190,9 @@ export default function AddPermitPage() {
     if (form.expiry_date && form.issue_date && form.expiry_date < form.issue_date)
       errs.expiry_date = ['Due date must be after issue date.']
     if (Object.keys(errs).length) { setErrors(errs); return }
-    mutation.mutate({ ...form, documents: Array.from(selectedDocs) })
+    // Convert empty strings to null — backend's nullable validation expects null, not ""
+    const payload = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, v === '' ? null : v]))
+    mutation.mutate({ ...payload, documents: Array.from(selectedDocs) })
   }
 
   if (lookupsLoading) return <FormSkeleton sections={[{ fields: 6, textarea: true }]} />

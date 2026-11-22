@@ -21,6 +21,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'is_admin' => \App\Http\Middleware\IsAdmin::class,
             'can_edit'  => \App\Http\Middleware\CanEdit::class,
         ]);
+        // Laravel 11 does not apply ConvertEmptyStringsToNull to API routes by default.
+        // Add it globally so empty string fields ("") are treated as null in all API requests,
+        // allowing nullable validation rules to work correctly on JSON payloads.
+        $middleware->append(\Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(function (AuthenticationException $e, Request $request) {
