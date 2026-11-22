@@ -16,10 +16,14 @@ class SystemLogController extends Controller
     {
         $perPage = min((int) $request->query('per_page', 50), 200);
 
+        $sortable = ['created_at', 'action', 'user_id'];
+        $sortBy  = in_array($request->query('sort_by'), $sortable) ? $request->query('sort_by') : 'created_at';
+        $sortDir = $request->query('sort_dir') === 'asc' ? 'asc' : 'desc';
+
         $logs = BuildingActivityLog::with(['user', 'building'])
             ->when($request->query('action'), fn ($q, $v) => $q->where('action', $v))
             ->when($request->query('user_id'), fn ($q, $v) => $q->where('user_id', $v))
-            ->orderByDesc('created_at')
+            ->orderBy($sortBy, $sortDir)
             ->paginate($perPage);
 
         $actionLabels = [

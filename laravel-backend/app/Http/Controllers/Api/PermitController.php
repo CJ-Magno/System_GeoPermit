@@ -51,8 +51,12 @@ class PermitController extends Controller
             $query->whereNotNull('expiry_date')->where('expiry_date', '<', now());
         }
 
+        $sortable = ['permit_number', 'issue_date', 'expiry_date', 'created_at'];
+        $sortBy  = in_array($request->query('sort_by'), $sortable) ? $request->query('sort_by') : 'permit_number';
+        $sortDir = $request->query('sort_dir') === 'desc' ? 'desc' : 'asc';
+
         $perPage = min((int) $request->query('per_page', 15), 100);
-        $permits = $query->orderBy('permit_number')->paginate($perPage);
+        $permits = $query->orderBy($sortBy, $sortDir)->paginate($perPage);
 
         return $this->success([
             'data' => PermitResource::collection($permits->items()),

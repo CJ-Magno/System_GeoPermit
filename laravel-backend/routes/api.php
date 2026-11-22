@@ -18,7 +18,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
     // Auth (Step 4)
     // -------------------------------------------------------------------------
     Route::prefix('auth')->name('auth.')->group(function () {
-        Route::post('login',           [AuthController::class, 'login'])->name('login');
+        Route::post('login',           [AuthController::class, 'login'])->middleware('throttle:5,1')->name('login');
         Route::post('register',        [AuthController::class, 'register'])->name('register');
         Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->name('forgot-password');
 
@@ -30,7 +30,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
         });
     });
 
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
 
         // -------------------------------------------------------------------------
         // Lookups — combined endpoint + individual

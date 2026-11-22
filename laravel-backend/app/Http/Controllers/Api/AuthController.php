@@ -33,7 +33,7 @@ class AuthController extends Controller
             return $this->forbidden('Your account is inactive. Please contact an administrator.');
         }
 
-        $token = $user->createToken('api-token')->plainTextToken;
+        $token = $user->createToken('api-token', $this->tokenAbilities($user))->plainTextToken;
 
         BuildingActivityLog::write($user->user_id, 'auth_login', [
             'entity_type' => 'auth',
@@ -44,6 +44,15 @@ class AuthController extends Controller
             'token' => $token,
             'user'  => new UserResource($user),
         ], 'Login successful.');
+    }
+
+    private function tokenAbilities(User $user): array
+    {
+        return match ($user->role_name) {
+            'System Administrator' => ['*'],
+            'MEO Management'       => ['building:read', 'building:write', 'permit:read', 'permit:write', 'report:read', 'log:read'],
+            default                => ['building:read', 'permit:read', 'report:read'],
+        };
     }
 
     public function me(Request $request): JsonResponse
