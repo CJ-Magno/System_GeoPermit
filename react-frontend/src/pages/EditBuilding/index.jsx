@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { TriangleAlert } from 'lucide-react'
-import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet'
+import { MapContainer, TileLayer, CircleMarker, useMapEvents } from 'react-leaflet'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import { RiskBadge } from '../../components/ui/Badge'
@@ -35,7 +35,7 @@ function LocationPicker({ lat, lng, onChange }) {
         <MapContainer center={lat ? [lat, lng] : BONGABONG_CENTER} zoom={13} {...RESTRICT_PROPS} style={{ height: '100%', width: '100%' }}>
           <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" />
           <MapClicker />
-          {lat && <Marker position={[lat, lng]} />}
+          {lat && <CircleMarker center={[lat, lng]} radius={10} pathOptions={{ fillColor: '#3B82F6', color: '#fff', weight: 2, fillOpacity: 0.95 }} />}
         </MapContainer>
       </div>
       <p className={outside ? 'text-[11px] mt-1 text-red-500' : 'text-[11px] mt-1 text-gray-400'}>

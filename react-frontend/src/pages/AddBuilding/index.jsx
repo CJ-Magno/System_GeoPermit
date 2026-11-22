@@ -5,7 +5,7 @@ import { Loader2, TriangleAlert, Layers } from 'lucide-react'
 import { emptyHazardRow, hazardsPayload } from '../../components/HazardRiskFields'
 import { RiskBadge } from '../../components/ui/Badge'
 import { hazardService } from '../../services/hazards'
-import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet'
+import { MapContainer, TileLayer, CircleMarker, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
@@ -47,7 +47,7 @@ function LocationPicker({ lat, lng, onChange }) {
         <MapContainer center={lat ? [lat, lng] : BONGABONG_CENTER} zoom={13} {...RESTRICT_PROPS} style={{ height: '100%', width: '100%' }}>
           <TileLayer url={tile.url} attribution={tile.attribution} />
           <MapClicker />
-          {lat && <Marker position={[lat, lng]} />}
+          {lat && <CircleMarker center={[lat, lng]} radius={10} pathOptions={{ fillColor: '#3B82F6', color: '#fff', weight: 2, fillOpacity: 0.95 }} />}
         </MapContainer>
         <button
           type="button"
