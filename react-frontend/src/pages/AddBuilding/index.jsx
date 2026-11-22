@@ -5,7 +5,7 @@ import { Loader2, TriangleAlert, Layers } from 'lucide-react'
 import { emptyHazardRow, hazardsPayload } from '../../components/HazardRiskFields'
 import { RiskBadge } from '../../components/ui/Badge'
 import { hazardService } from '../../services/hazards'
-import { MapContainer, TileLayer, CircleMarker, useMapEvents } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
@@ -24,6 +24,16 @@ const TILES = {
   street:    { url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '&copy; OpenStreetMap contributors' },
   satellite: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attribution: 'Tiles &copy; Esri' },
 }
+
+const PIN_ICON = L.divIcon({
+  className: '',
+  iconSize: [28, 40],
+  iconAnchor: [14, 40],
+  html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 40" width="28" height="40">
+    <path d="M14 0C6.27 0 0 6.27 0 14c0 9.63 14 26 14 26S28 23.63 28 14C28 6.27 21.73 0 14 0z" fill="#3B82F6" stroke="#fff" stroke-width="2"/>
+    <circle cx="14" cy="14" r="5" fill="#fff"/>
+  </svg>`,
+})
 
 function LocationPicker({ lat, lng, onChange }) {
   const [outside, setOutside] = useState(false)
@@ -47,7 +57,7 @@ function LocationPicker({ lat, lng, onChange }) {
         <MapContainer center={lat ? [lat, lng] : BONGABONG_CENTER} zoom={13} {...RESTRICT_PROPS} style={{ height: '100%', width: '100%' }}>
           <TileLayer url={tile.url} attribution={tile.attribution} />
           <MapClicker />
-          {lat && <CircleMarker center={[lat, lng]} radius={10} pathOptions={{ fillColor: '#3B82F6', color: '#fff', weight: 2, fillOpacity: 0.95 }} />}
+          {lat && <Marker position={[lat, lng]} icon={PIN_ICON} />}
         </MapContainer>
         <button
           type="button"
