@@ -1,0 +1,1 @@
+import{t as e}from"./client-DgqFnCAb.js";var t={async layers(t){return(await e.get(`/hazards/layers`,{params:{hazard_type:t}})).data},async assess(t,n){return(await e.get(`/hazards/assess`,{params:{latitude:t,longitude:n}})).data},async barangayBoundaries(){return(await e.get(`/landscape/layers`)).data}};export{t};

@@ -1,0 +1,1 @@
+import{t as e}from"./client-DgqFnCAb.js";var t={async all(){return(await e.get(`/lookups`)).data}};export{t};
