@@ -14,7 +14,7 @@ export default function StatCard({ title, value, subtitle, icon: Icon, color = '
   const accent = ACCENTS[color] || ACCENTS.blue
   return (
     <div
-      className="bg-white rounded-lg border border-gray-200 p-5 flex items-start gap-4"
+      className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex items-start gap-4"
       style={{ borderTop: `3px solid ${accent.bar}` }}
     >
       <div

@@ -65,7 +65,7 @@ function NavItem({ to, label, icon: Icon, end, onClick }) {
         `flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors ${
           isActive
             ? 'bg-white/10 text-white font-medium'
-            : 'text-gray-400 hover:text-gray-200 hover:bg-white/5 font-normal'
+            : 'text-gray-300 hover:text-white hover:bg-white/5 font-normal'
         }`
       }
     >
@@ -82,7 +82,7 @@ function NavItem({ to, label, icon: Icon, end, onClick }) {
 
 function SectionLabel({ children }) {
   return (
-    <div className="px-3 pt-5 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-gray-500">
+    <div className="px-3 pt-5 pb-1.5 text-[11px] font-semibold uppercase tracking-widest text-gray-500">
       {children}
     </div>
   )

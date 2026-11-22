@@ -337,7 +337,7 @@ export default function ReportsPage() {
           const Icon = rt.icon
           const isLoading = loadingKey === rt.key
           return (
-            <div key={rt.key} className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+            <div key={rt.key} className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
               <div className="h-0.5" style={{ backgroundColor: rt.accent }} />
               <div className="p-5">
                 <div className="flex items-start gap-4">
@@ -377,7 +377,7 @@ export default function ReportsPage() {
       </div>
 
       {/* History */}
-      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div className="flex items-center gap-3 px-5 py-3.5 border-b border-gray-100">
           <div className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center">
             <Clock size={14} className="text-gray-500" />

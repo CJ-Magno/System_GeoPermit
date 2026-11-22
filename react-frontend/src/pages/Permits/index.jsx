@@ -119,7 +119,7 @@ export default function PermitsPage() {
         <StatCard loading={statsLoading} title="Revoked"    value={revoked}   subtitle="Permit cancelled"      icon={AlertCircle}    color="gray"    />
       </div>
 
-      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center">
@@ -183,10 +183,10 @@ export default function PermitsPage() {
     {/* Change Status Modal */}
     {statusModal && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-        <div className="bg-white rounded-xl shadow-xl w-full max-w-sm mx-4 p-6">
+        <div className="bg-white rounded-xl shadow-xl border border-gray-100 w-full max-w-sm mx-4 p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-semibold text-gray-800">Change Permit Status</h3>
-            <button onClick={() => setStatusModal(null)} className="p-1 rounded text-gray-400 hover:text-gray-600 hover:bg-gray-100">
+            <button onClick={() => setStatusModal(null)} className="p-1 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100">
               <X size={15} />
             </button>
           </div>
@@ -198,7 +198,7 @@ export default function PermitsPage() {
             <select
               value={selectedStatusId}
               onChange={e => setSelectedStatusId(e.target.value)}
-              className="w-full pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white appearance-none"
+              className="w-full pl-3 pr-8 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white appearance-none"
             >
               <option value="">Select status…</option>
               {lookups?.permit_statuses?.filter(s => s.status_name !== 'Verified').map(s => (
@@ -210,7 +210,7 @@ export default function PermitsPage() {
           <div className="flex justify-end gap-2">
             <button
               onClick={() => setStatusModal(null)}
-              className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 font-medium"
+              className="px-4 py-2 text-sm rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 font-medium"
             >
               Cancel
             </button>

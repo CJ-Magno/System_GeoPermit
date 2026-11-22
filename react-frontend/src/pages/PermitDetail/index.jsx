@@ -30,8 +30,8 @@ const NOTICE_LEVEL_STYLE = {
 function Field({ label, value }) {
   return (
     <div>
-      <dt className="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1">{label}</dt>
-      <dd className="text-sm text-gray-800">{value || <span className="text-gray-300">—</span>}</dd>
+      <dt className="text-[11px] font-semibold uppercase tracking-widest text-gray-500 mb-1">{label}</dt>
+      <dd className="text-sm text-gray-800">{value || <span className="text-gray-400">—</span>}</dd>
     </div>
   )
 }
@@ -134,15 +134,15 @@ function DocRow({ doc, pending = false, canEdit = false, onStatusChange, saving 
 
 function TabBar({ tabs, active, onSelect }) {
   return (
-    <div className="flex gap-1 bg-gray-50 rounded-lg border border-gray-200 p-1 overflow-x-auto">
+    <div className="flex gap-1 bg-gray-100/70 rounded-xl border border-gray-200 p-1 overflow-x-auto shadow-sm">
       {tabs.map(({ key, label, icon: Icon }) => (
         <button
           key={key}
           onClick={() => onSelect(key)}
-          className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md font-medium whitespace-nowrap transition-all ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg font-medium whitespace-nowrap transition-all ${
             active === key
-              ? 'bg-blue-700 text-white'
-              : 'text-gray-500 hover:bg-gray-100 hover:text-gray-700'
+              ? 'bg-white text-blue-700 shadow-sm border border-blue-100'
+              : 'text-gray-500 hover:bg-white/60 hover:text-gray-700'
           }`}
         >
           <Icon size={13} />
@@ -444,7 +444,7 @@ export default function PermitDetailPage() {
                         </div>
                         {c.notes && <div className="text-xs text-gray-400 mt-0.5">{c.notes}</div>}
                       </div>
-                      <span className={`text-xs font-medium px-2 py-0.5 rounded flex-shrink-0 ${
+                      <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full flex-shrink-0 ${
                         c.result === 'Pass' ? 'bg-green-100 text-green-700' :
                         c.result === 'Fail' ? 'bg-red-100 text-red-700' :
                         'bg-gray-100 text-gray-600'
@@ -486,22 +486,22 @@ export default function PermitDetailPage() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1">
                         <div className="flex flex-wrap items-center gap-2 mb-2">
-                          <span className={`text-xs font-medium px-2 py-0.5 rounded ${
+                          <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${
                             f.severity === 'Critical' ? 'bg-red-100 text-red-700' :
                             f.severity === 'Major'    ? 'bg-orange-100 text-orange-700' :
                                                         'bg-yellow-100 text-yellow-700'
                           }`}>{f.severity}</span>
-                          <span className={`text-xs px-2 py-0.5 rounded font-medium ${
+                          <span className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${
                             f.status === 'Open' ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'
                           }`}>{f.status}</span>
                           {f.warning_level && (
-                            <span className={`text-xs px-2 py-0.5 rounded font-medium ${
+                            <span className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${
                               f.warning_level === 'Final Warning'  ? 'bg-red-100 text-red-700' :
                               f.warning_level === 'Second Warning' ? 'bg-orange-100 text-orange-700' :
                                                                      'bg-yellow-100 text-yellow-700'
                             }`}>{f.warning_level}</span>
                           )}
-                          {isOverdue && <span className="text-xs px-2 py-0.5 rounded font-medium bg-red-200 text-red-800">Overdue</span>}
+                          {isOverdue && <span className="text-xs px-2.5 py-0.5 rounded-full font-medium bg-red-200 text-red-800">Overdue</span>}
                         </div>
                         <div className="text-sm font-medium text-gray-800">{f.description}</div>
                         <div className="text-xs text-gray-500 mt-1 flex flex-wrap gap-3">
@@ -619,7 +619,7 @@ export default function PermitDetailPage() {
     {/* Add / Edit Finding Modal */}
     {findingModal !== null && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-        <div className="bg-white rounded-xl shadow-xl w-full max-w-md mx-4 p-6">
+        <div className="bg-white rounded-xl shadow-xl border border-gray-100 w-full max-w-md mx-4 p-6">
           <div className="flex items-center justify-between mb-5">
             <h3 className="text-sm font-semibold text-gray-800">
               {findingModal === 'add' ? 'Record New Finding' : 'Edit Finding'}
@@ -705,7 +705,7 @@ export default function PermitDetailPage() {
     {/* Resolve Finding Modal */}
     {resolveModal && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-        <div className="bg-white rounded-xl shadow-xl w-full max-w-sm mx-4 p-6">
+        <div className="bg-white rounded-xl shadow-xl border border-gray-100 w-full max-w-sm mx-4 p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-semibold text-gray-800">Resolve Finding</h3>
             <button onClick={() => setResolveModal(null)} className="p-1 rounded text-gray-400 hover:text-gray-600 hover:bg-gray-100">

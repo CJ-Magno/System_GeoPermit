@@ -17,7 +17,7 @@ export function ToastProvider({ children }) {
       {children}
       <div className="fixed bottom-4 right-4 z-[10000] space-y-2">
         {toasts.map(t => (
-          <div key={t.id} className={`flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg text-sm text-white min-w-64 ${t.type === 'error' ? 'bg-red-600' : 'bg-green-600'}`}>
+          <div key={t.id} className={`flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-sm text-white min-w-64 ${t.type === 'error' ? 'bg-red-600' : 'bg-green-700'}`}>
             {t.type === 'error' ? <XCircle size={16} /> : <CheckCircle size={16} />}
             <span className="flex-1">{t.message}</span>
             <button onClick={() => setToasts(prev => prev.filter(x => x.id !== t.id))} className="ml-1">

@@ -27,23 +27,23 @@ const TABS = [
 function Field({ label, value }) {
   return (
     <div>
-      <dt className="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-1">{label}</dt>
-      <dd className="text-sm text-gray-800">{value || <span className="text-gray-300">—</span>}</dd>
+      <dt className="text-[11px] font-semibold uppercase tracking-widest text-gray-500 mb-1">{label}</dt>
+      <dd className="text-sm text-gray-800">{value || <span className="text-gray-400">—</span>}</dd>
     </div>
   )
 }
 
 function TabBar({ tabs, active, onSelect }) {
   return (
-    <div className="flex gap-1 bg-gray-50 rounded-lg border border-gray-200 p-1 overflow-x-auto">
+    <div className="flex gap-1 bg-gray-100/70 rounded-xl border border-gray-200 p-1 overflow-x-auto shadow-sm">
       {tabs.map(({ key, label, icon: Icon }) => (
         <button
           key={key}
           onClick={() => onSelect(key)}
-          className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md font-medium whitespace-nowrap transition-all ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg font-medium whitespace-nowrap transition-all ${
             active === key
-              ? 'bg-blue-700 text-white'
-              : 'text-gray-500 hover:bg-gray-100 hover:text-gray-700'
+              ? 'bg-white text-blue-700 shadow-sm border border-blue-100'
+              : 'text-gray-500 hover:bg-white/60 hover:text-gray-700'
           }`}
         >
           <Icon size={13} />
@@ -191,11 +191,11 @@ export default function BuildingDetailPage() {
               <div className="flex flex-wrap items-center gap-2 mt-1.5">
                 <StatusBadge status={building.building_status} />
                 {building.ownership_type && (
-                  <span className={`text-xs font-medium px-2 py-0.5 rounded ${building.ownership_type === 'Public' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>
+                  <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${building.ownership_type === 'Public' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>
                     {building.ownership_type} Building
                   </span>
                 )}
-                {building.building_type && <span className="text-xs text-gray-600 bg-gray-100 px-2 py-0.5 rounded">{building.building_type}</span>}
+                {building.building_type && <span className="text-xs text-gray-600 bg-gray-100 px-2.5 py-0.5 rounded-full">{building.building_type}</span>}
                 {building.barangay_name && (
                   <span className="flex items-center gap-1 text-xs text-gray-500">
                     <MapPin size={11} />{building.barangay_name}
@@ -411,10 +411,10 @@ export default function BuildingDetailPage() {
     {/* Change Building Status Modal */}
     {statusModal && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-        <div className="bg-white rounded-xl shadow-xl w-full max-w-sm mx-4 p-6">
+        <div className="bg-white rounded-xl shadow-xl border border-gray-100 w-full max-w-sm mx-4 p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-semibold text-gray-800">Change Building Status</h3>
-            <button onClick={() => setStatusModal(false)} className="p-1 rounded text-gray-400 hover:text-gray-600 hover:bg-gray-100">
+            <button onClick={() => setStatusModal(false)} className="p-1 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100">
               <X size={15} />
             </button>
           </div>
@@ -426,7 +426,7 @@ export default function BuildingDetailPage() {
             <select
               value={selectedStatusId}
               onChange={e => setSelectedStatusId(e.target.value)}
-              className="w-full pl-3 pr-8 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white appearance-none"
+              className="w-full pl-3 pr-8 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white appearance-none"
             >
               <option value="">Select status…</option>
               {lookups?.building_statuses?.filter(s => s.status_name !== 'Verified').map(s => (
@@ -436,7 +436,7 @@ export default function BuildingDetailPage() {
             <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
           </div>
           <div className="flex justify-end gap-2">
-            <button onClick={() => setStatusModal(false)} className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 font-medium">
+            <button onClick={() => setStatusModal(false)} className="px-4 py-2 text-sm rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 font-medium">
               Cancel
             </button>
             <button

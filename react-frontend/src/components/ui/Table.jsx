@@ -7,15 +7,15 @@ export function Table({ columns, data, loading, emptyMessage = 'No records found
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-gray-200">
+          <tr className="border-b border-gray-200 bg-gray-50">
             {columns.map(col => (
-              <th key={col.key} className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">{col.label}</th>
+              <th key={col.key} className="px-4 py-2.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide">{col.label}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {data.map((row, i) => (
-            <tr key={i} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
+            <tr key={i} className="border-b border-gray-100 hover:bg-blue-50/30 transition-colors">
               {columns.map(col => (
                 <td key={col.key} className="px-4 py-3 text-gray-700">
                   {col.render ? col.render(row) : row[col.key] ?? '—'}

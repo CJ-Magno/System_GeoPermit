@@ -254,7 +254,7 @@ export default function UsersPage() {
       render: r => {
         const s = ROLE_STYLES[r.role_name] || { bg: '#F1F5F9', text: '#475569', dot: '#94A3B8' }
         return (
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium" style={{ backgroundColor: s.bg, color: s.text }}>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium" style={{ backgroundColor: s.bg, color: s.text }}>
             <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: s.dot }} />
             {r.role_name}
           </span>
@@ -265,7 +265,7 @@ export default function UsersPage() {
       key: 'is_active',
       label: 'Status',
       render: r => (
-        <span className={`inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded ${
+        <span className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full ${
           r.is_active ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-500'
         }`}>
           <span className={`w-1.5 h-1.5 rounded-full ${r.is_active ? 'bg-green-500' : 'bg-gray-400'}`} />

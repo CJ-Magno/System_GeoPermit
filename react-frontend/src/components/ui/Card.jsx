@@ -1,6 +1,6 @@
 export default function Card({ children, className = '', title, actions }) {
   return (
-    <div className={`bg-white rounded-lg border border-gray-200 ${className}`}>
+    <div className={`bg-white rounded-xl border border-gray-200 shadow-sm ${className}`}>
       {(title || actions) && (
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100">
           {title && <h2 className="text-sm font-semibold text-gray-800">{title}</h2>}

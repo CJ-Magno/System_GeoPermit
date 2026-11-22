@@ -25,7 +25,7 @@ function ActionBadge({ action, label }) {
   const cfg = ACTION_COLORS[action] || { bg: '#F3F4F6', text: '#374151', label }
   return (
     <span
-      className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold"
+      className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
       style={{ backgroundColor: cfg.bg, color: cfg.text }}
     >
       {cfg.label || label}
