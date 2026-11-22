@@ -32,6 +32,7 @@ class SystemLogController extends Controller
             'deleted'          => 'Deleted Building',
             'auth_login'       => 'User Login',
             'auth_logout'      => 'User Logout',
+            'auth_failed'      => 'Failed Login Attempt',
             'permit_added'     => 'Added Permit Record',
             'permit_updated'   => 'Updated Permit Record',
             'doc_updated'      => 'Updated Document Status',
