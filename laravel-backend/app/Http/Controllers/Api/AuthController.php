@@ -24,10 +24,12 @@ class AuthController extends Controller
     {
         if (! Auth::attempt($request->only('email', 'password'))) {
             $attempted = User::where('email', $request->email)->first();
-            BuildingActivityLog::write($attempted?->user_id, 'auth_failed', [
-                'entity_type' => 'auth',
-                'description' => 'Failed login attempt for: ' . $request->email,
-            ]);
+            if ($attempted) {
+                BuildingActivityLog::write($attempted->user_id, 'auth_failed', [
+                    'entity_type' => 'auth',
+                    'description' => 'Failed login attempt for: ' . $request->email,
+                ]);
+            }
             return $this->unauthorized('Invalid username or password.');
         }
 
