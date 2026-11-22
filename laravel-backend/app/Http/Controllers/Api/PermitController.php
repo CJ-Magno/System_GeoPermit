@@ -7,6 +7,7 @@ use App\Http\Requests\StorePermitRequest;
 use App\Http\Requests\UpdatePermitRequest;
 use App\Http\Resources\PermitResource;
 use App\Models\BuildingActivityLog;
+use App\Models\BuildingStatus;
 use App\Models\DocumentType;
 use App\Models\Permit;
 use App\Models\PermitDocument;
@@ -285,6 +286,39 @@ class PermitController extends Controller
         $status = PermitStatus::where('status_name', $targetStatus)->first();
         if ($status && $permit->permit_status_id !== $status->permit_status_id) {
             $permit->update(['permit_status_id' => $status->permit_status_id]);
+        }
+
+        $this->syncBuildingStatus($permit);
+    }
+
+    private function syncBuildingStatus(Permit $permit): void
+    {
+        $building = $permit->building;
+        if (! $building) {
+            return;
+        }
+
+        // Don't override statuses that MEO staff set intentionally
+        $locked = ['Under Construction', 'Under Renovation', 'Condemned'];
+        if (in_array($building->buildingStatus?->status_name, $locked)) {
+            return;
+        }
+
+        $hasCompliant = Permit::where('building_id', $building->building_id)
+            ->whereNull('deleted_at')
+            ->whereHas('permitStatus', fn ($q) => $q->where('status_name', 'Compliant'))
+            ->exists();
+
+        if (! $hasCompliant) {
+            return;
+        }
+
+        // Prefer "Active"; fall back to "Verified" if that's what exists in the DB
+        $target = BuildingStatus::where('status_name', 'Active')->first()
+            ?? BuildingStatus::where('status_name', 'Verified')->first();
+
+        if ($target && $building->building_status_id !== $target->building_status_id) {
+            $building->update(['building_status_id' => $target->building_status_id]);
         }
     }
 
