@@ -18,6 +18,8 @@ class DashboardController extends Controller
     public function stats(): JsonResponse
     {
         $totalBuildings    = Building::count();
+        $publicBuildings   = Building::where('ownership_type', 'Public')->count();
+        $privateBuildings  = Building::where('ownership_type', 'Private')->count();
         $totalPermits      = Permit::count();
         $expiredPermits    = Permit::whereNotNull('expiry_date')->where('expiry_date', '<', now())->count();
         $openFindings      = PermitFinding::where('status', 'Open')->count();
@@ -69,6 +71,8 @@ class DashboardController extends Controller
         return $this->success([
             'totals' => [
                 'buildings'            => $totalBuildings,
+                'public_buildings'     => $publicBuildings,
+                'private_buildings'    => $privateBuildings,
                 'permits'              => $totalPermits,
                 'expired_permits'      => $expiredPermits,
                 'open_findings'        => $openFindings,

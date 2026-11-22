@@ -51,9 +51,10 @@ export default function OverviewPage() {
     queryFn: () => buildingService.geojson(),
   })
 
-  const totalBuildings = stats?.totals?.buildings    || 0
-  const totalPermits   = stats?.totals?.permits      || 0
-  const highHazard     = stats?.totals?.high_hazard_buildings || 0
+  const publicBuildings  = stats?.totals?.public_buildings  || 0
+  const privateBuildings = stats?.totals?.private_buildings || 0
+  const totalPermits     = stats?.totals?.permits           || 0
+  const highHazard       = stats?.totals?.high_hazard_buildings || 0
 
   const byStatus  = stats?.permits_by_status || {}
   const compliant = byStatus['Compliant'] || 0
@@ -82,11 +83,12 @@ export default function OverviewPage() {
   return (
     <div className="space-y-6">
       {/* Stat cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard loading={statsLoading} title="Public Buildings"       value={totalBuildings} subtitle="Recorded across barangays"  icon={Building2}    color="blue"    />
-        <StatCard loading={statsLoading} title="Permit Records"         value={totalPermits}   subtitle="Existing records on file"   icon={FileText}     color="emerald" />
-        <StatCard loading={statsLoading} title="For Compliance Review"  value={forReview}      subtitle="Needs staff attention"      icon={AlertCircle}  color="amber"   />
-        <StatCard loading={statsLoading} title="High Hazard Exposure"   value={highHazard}     subtitle="Based on available data"    icon={TriangleAlert} color="red"    />
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <StatCard loading={statsLoading} title="Public Buildings"       value={publicBuildings}  subtitle="Government-owned"            icon={Building2}     color="blue"    />
+        <StatCard loading={statsLoading} title="Private Buildings"      value={privateBuildings} subtitle="Privately-owned"             icon={Building2}     color="gray"    />
+        <StatCard loading={statsLoading} title="Permit Records"         value={totalPermits}     subtitle="Existing records on file"    icon={FileText}      color="emerald" />
+        <StatCard loading={statsLoading} title="For Compliance Review"  value={forReview}        subtitle="Needs staff attention"       icon={AlertCircle}   color="amber"   />
+        <StatCard loading={statsLoading} title="High Hazard Exposure"   value={highHazard}       subtitle="Based on available data"     icon={TriangleAlert} color="red"     />
       </div>
 
       {/* Map + compliance */}
