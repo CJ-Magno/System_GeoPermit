@@ -17,6 +17,11 @@ class DashboardController extends Controller
 
     public function stats(): JsonResponse
     {
+        return $this->success($this->buildStats());
+    }
+
+    private function buildStats(): array
+    {
         $totalBuildings    = Building::count();
         $publicBuildings   = Building::where('ownership_type', 'Public')->count();
         $privateBuildings  = Building::where('ownership_type', 'Private')->count();
@@ -97,7 +102,7 @@ class DashboardController extends Controller
                 'updated_at'      => $b->updated_at?->toISOString(),
             ]);
 
-        return $this->success([
+        return [
             'totals' => [
                 'buildings'            => $totalBuildings,
                 'public_buildings'     => $publicBuildings,
@@ -113,6 +118,6 @@ class DashboardController extends Controller
             'buildings_by_barangay'  => $buildingsByBarangay,
             'recent_permits'         => $recentPermits,
             'recent_buildings'       => $recentBuildings,
-        ]);
+        ];
     }
 }

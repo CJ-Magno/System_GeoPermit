@@ -14,6 +14,7 @@ use App\Models\PermitType;
 use App\Models\Role;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
 
 class LookupController extends Controller
 {
@@ -85,7 +86,7 @@ class LookupController extends Controller
     /** Combined — all lookups in one request */
     public function all(): JsonResponse
     {
-        return $this->success([
+        $data = Cache::remember('lookups.all', 3600, fn () => [
             'barangays'         => Barangay::orderBy('barangay_name')->get(['barangay_id', 'barangay_name']),
             'building_types'    => BuildingType::orderBy('ownership_type')->orderBy('type_name')->get(['building_type_id', 'type_name', 'ownership_type']),
             'building_statuses' => BuildingStatus::orderBy('status_name')->get(['building_status_id', 'status_name']),
@@ -96,5 +97,7 @@ class LookupController extends Controller
             'hazard_levels'     => HazardLevel::orderBy('severity_order')->get(['hazard_level_id', 'level_name', 'color_code', 'severity_order']),
             'roles'             => Role::orderBy('role_name')->get(['role_id', 'role_name', 'description']),
         ]);
+
+        return $this->success($data);
     }
 }
