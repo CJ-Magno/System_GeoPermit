@@ -4,6 +4,7 @@ const ACCENTS = {
   blue:    { bar: '#1d4ed8', iconBg: '#EFF6FF', iconColor: '#1D4ED8' },
   emerald: { bar: '#059669', iconBg: '#ECFDF5', iconColor: '#065F46' },
   amber:   { bar: '#D97706', iconBg: '#FFFBEB', iconColor: '#92400E' },
+  orange:  { bar: '#EA580C', iconBg: '#FFF7ED', iconColor: '#9A3412' },
   red:     { bar: '#DC2626', iconBg: '#FEF2F2', iconColor: '#991B1B' },
   gray:    { bar: '#6B7280', iconBg: '#F3F4F6', iconColor: '#374151' },
 }

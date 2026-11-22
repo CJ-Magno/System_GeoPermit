@@ -193,7 +193,7 @@ export default function BuildingsPage() {
           )}
           <Pagination meta={data?.meta} onPage={setPage} />
           <p className="text-xs text-gray-400 mt-3 pt-3 border-t border-gray-100">
-            Only public buildings owned or managed by the government are included.
+            Showing all registered buildings. Use the filters above to narrow by barangay or type.
           </p>
         </div>
       </div>

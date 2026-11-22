@@ -63,7 +63,6 @@ export default function OverviewPage() {
   const revoked   = byStatus['Revoked']   || 0
 
   const byBldgStatus       = stats?.buildings_by_status || {}
-  const verifiedBuildings  = byBldgStatus['Verified']    || 0
   const forReviewBuildings = byBldgStatus['For Review']  || 0
 
   const counts = { verified, forReview, expired, revoked }
@@ -92,7 +91,7 @@ export default function OverviewPage() {
         <StatCard loading={statsLoading} title="Private Buildings"     value={privateBuildings}  subtitle="Privately-owned"           icon={Building2}     color="gray"    />
         <StatCard loading={statsLoading} title="Verified Permits"      value={verified}          subtitle="All requirements met"      icon={FileCheck}     color="emerald" />
         <StatCard loading={statsLoading} title="Permits For Review"    value={forReview}         subtitle="Needs staff attention"     icon={FileText}      color="amber"   />
-        <StatCard loading={statsLoading} title="Buildings For Review"  value={forReviewBuildings} subtitle="Pending verification"    icon={AlertCircle}   color="amber"   />
+        <StatCard loading={statsLoading} title="Buildings For Review"  value={forReviewBuildings} subtitle="Pending verification"    icon={AlertCircle}   color="orange"  />
         <StatCard loading={statsLoading} title="High Hazard Exposure"  value={highHazard}        subtitle="Based on available data"   icon={TriangleAlert} color="red"     />
       </div>
 

@@ -556,7 +556,7 @@ export default function PermitDetailPage() {
       {tab === 'notices' && (() => {
         const logs = permit.notice_logs || []
         const latest = logs[logs.length - 1]
-        const isCompliant = permit.permit_status === 'Compliant'
+        const isCompliant = permit.permit_status === 'Verified'
         return (
           <Card title="Compliance Notice History">
             {/* Summary banner */}
