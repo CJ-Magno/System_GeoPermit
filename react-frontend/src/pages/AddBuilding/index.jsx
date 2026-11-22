@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, TriangleAlert, Layers } from 'lucide-react'
-import HazardRiskFields, { emptyHazardRow, validateHazards, hazardsPayload } from '../../components/HazardRiskFields'
+import { emptyHazardRow, hazardsPayload } from '../../components/HazardRiskFields'
 import { RiskBadge } from '../../components/ui/Badge'
 import { hazardService } from '../../services/hazards'
 import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet'
@@ -146,9 +146,8 @@ export default function AddBuildingPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const queryClient = useQueryClient()
-  const [form, setForm] = useState({ building_name: '', ownership_type: '', building_type_id: '', building_status_id: '', barangay_id: '', street_address: '', managing_office: '', year_built: '', description: '', latitude: '', longitude: '', elevation_m: '', coordinate_source: 'GPS', hazards: [] })
+  const [form, setForm] = useState({ building_name: '', ownership_type: '', building_type_id: '', building_status_id: '', barangay_id: '', street_address: '', managing_office: '', year_built: '', description: '', latitude: '', longitude: '', elevation_m: '', coordinate_source: 'GPS' })
   const [errors, setErrors] = useState({})
-  const [hazardsTouched, setHazardsTouched] = useState(false)
   const [coords, setCoords] = useState(null)
 
   const { data: lookups, isLoading: lookupsLoading } = useQuery({ queryKey: ['lookups'], queryFn: lookupService.all })
@@ -176,19 +175,14 @@ export default function AddBuildingPage() {
     staleTime: Infinity,
   })
 
-  const applyDetected = () => {
-    setForm(f => ({
-      ...f,
-      hazards: rowsFromAssessment(assess.data, lookups),
-      // Fill elevation from SRTM only if the user hasn't entered one
-      elevation_m: f.elevation_m === '' && assess.data?.hazards?.Flood?.inputs ? assess.data.hazards.Flood.inputs.elevation_m : f.elevation_m,
-    }))
-    setHazardsTouched(false)
-  }
-
+  // Auto-fill elevation from SRTM when hazard detection completes
   useEffect(() => {
-    if (assess.data && !hazardsTouched) applyDetected()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (assess.data?.hazards?.Flood?.inputs) {
+      setForm(f => ({
+        ...f,
+        elevation_m: f.elevation_m === '' ? assess.data.hazards.Flood.inputs.elevation_m : f.elevation_m,
+      }))
+    }
   }, [assess.data])
 
   const mutation = useMutation({
@@ -226,9 +220,9 @@ export default function AddBuildingPage() {
     if (form.latitude && (isNaN(form.latitude) || Number(form.latitude) < -90 || Number(form.latitude) > 90)) errs.latitude = ['Invalid latitude.']
     if ((form.latitude || form.longitude) && !isInsideBongabong(form.latitude, form.longitude)) errs.latitude = ['Location must be inside Bongabong, Oriental Mindoro.']
     if (form.year_built && (isNaN(form.year_built) || String(form.year_built).length !== 4)) errs.year_built = ['Enter a 4-digit year.']
-    Object.assign(errs, validateHazards(form.hazards))
     if (Object.keys(errs).length) { setErrors(errs); return }
-    mutation.mutate({ ...form, hazards: hazardsPayload(form.hazards) })
+    const detectedHazards = hazardsPayload(rowsFromAssessment(assess.data, lookups))
+    mutation.mutate({ ...form, hazards: detectedHazards })
   }
 
   const E = (key) => errors[key]?.[0] ? <p className="text-xs text-red-500 mt-0.5">{errors[key][0]}</p> : null
@@ -302,14 +296,9 @@ export default function AddBuildingPage() {
         <LocationPicker lat={Number(form.latitude) || null} lng={Number(form.longitude) || null} onChange={(lat, lng) => { set('latitude', lat); set('longitude', lng) }} />
       </Card>
 
-      <HazardRiskFields
-        hazards={form.hazards}
-        onChange={h => { set('hazards', h); setHazardsTouched(true) }}
-        lookups={lookups}
-        errors={errors}
-      >
-        <DetectionStatus coords={coords} query={assess} touched={hazardsTouched} onApply={applyDetected} />
-      </HazardRiskFields>
+      <Card title="Hazard Risk">
+        <DetectionStatus coords={coords} query={assess} touched={false} onApply={null} />
+      </Card>
 
       <Card title="Other">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
