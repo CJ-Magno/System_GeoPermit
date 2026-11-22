@@ -30,6 +30,12 @@ class StoreBuildingRequest extends FormRequest
             'coordinate_source'  => ['nullable', 'string', 'max:50'],
             'documents'          => ['nullable', 'array'],
             'documents.*'        => ['integer', 'exists:document_types,document_type_id'],
+            'hazards'                       => ['nullable', 'array'],
+            'hazards.*.hazard_type_id'      => ['required', 'exists:hazard_types,hazard_type_id'],
+            'hazards.*.hazard_level'        => ['required', 'exists:hazard_levels,level_name'],
+            'hazards.*.dataset_name'        => ['nullable', 'string', 'max:255'],
+            'hazards.*.assessment_date'     => ['nullable', 'date'],
+            'hazards.*.assessment_notes'    => ['nullable', 'string'],
         ];
     }
 }

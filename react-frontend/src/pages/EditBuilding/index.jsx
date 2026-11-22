@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { TriangleAlert } from 'lucide-react'
 import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet'
-import HazardRiskFields, { validateHazards, hazardsPayload } from '../../components/HazardRiskFields'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
+import { RiskBadge } from '../../components/ui/Badge'
 import { useToast } from '../../components/ui/Toast'
 import { FormSkeleton } from '../../components/ui/Skeleton'
 import { buildingService } from '../../services/buildings'
@@ -88,15 +89,6 @@ export default function EditBuildingPage() {
         longitude: building.longitude || '',
         elevation_m: building.elevation_m || '',
         coordinate_source: building.coordinate_source || '',
-        hazards: (building.hazard_assessments || []).map(h => ({
-          hazard_assessment_id: h.hazard_assessment_id ?? null,
-          // Older payloads/mocks may only carry the type name
-          hazard_type_id: String(h.hazard_type_id ?? lookups?.hazard_types?.find(t => t.hazard_name === h.hazard_type)?.hazard_type_id ?? ''),
-          hazard_level: h.hazard_level || '',
-          dataset_name: h.dataset_name || '',
-          assessment_date: h.assessment_date ? String(h.assessment_date).slice(0, 10) : '',
-          assessment_notes: h.assessment_notes || '',
-        })),
       })
     }
   }, [building, lookups])
@@ -137,9 +129,8 @@ export default function EditBuildingPage() {
     if (!form.building_type_id) errs.building_type_id = ['Building type is required.']
     if (!form.barangay_id) errs.barangay_id = ['Barangay is required.']
     if ((form.latitude || form.longitude) && !isInsideBongabong(form.latitude, form.longitude)) errs.latitude = ['Location must be inside Bongabong, Oriental Mindoro.']
-    Object.assign(errs, validateHazards(form.hazards))
     if (Object.keys(errs).length) { setErrors(errs); return }
-    mutation.mutate({ ...form, hazards: hazardsPayload(form.hazards) })
+    mutation.mutate(form)
   }
 
   if (isLoading || lookupsLoading || !form) return <FormSkeleton sections={BUILDING_FORM_SKELETON} />
@@ -210,7 +201,26 @@ export default function EditBuildingPage() {
         <LocationPicker lat={Number(form.latitude) || null} lng={Number(form.longitude) || null} onChange={(lat, lng) => { set('latitude', lat); set('longitude', lng) }} />
       </Card>
 
-      <HazardRiskFields hazards={form.hazards} onChange={h => set('hazards', h)} lookups={lookups} errors={errors} />
+      <Card title="Hazard Risk">
+        {!building?.hazard_assessments?.length ? (
+          <p className="text-sm text-gray-400">No hazard data detected for this location.</p>
+        ) : (
+          <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs">
+            <div className="flex items-center gap-1.5 font-semibold text-gray-800 mb-2">
+              <TriangleAlert size={13} className="text-amber-600" />
+              Hazard risk detected at this location
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              {building.hazard_assessments.map((h, i) => (
+                <span key={i} className="flex items-center gap-1.5 text-gray-600">
+                  {h.hazard_type}: <RiskBadge level={h.hazard_level} />
+                </span>
+              ))}
+            </div>
+            <p className="mt-2 text-[11px] text-gray-500">Hazard data is sourced from official datasets and cannot be modified here.</p>
+          </div>
+        )}
+      </Card>
 
       <Card title="Other">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

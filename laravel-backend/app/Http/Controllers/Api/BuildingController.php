@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateBuildingRequest;
 use App\Http\Resources\BuildingResource;
 use App\Models\Building;
 use App\Models\BuildingActivityLog;
+use App\Models\BuildingHazardAssessment;
 use App\Models\BuildingLandscapeFeature;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -63,7 +64,8 @@ class BuildingController extends Controller
 
         $data = $request->validated();
         $documentIds = $data['documents'] ?? [];
-        unset($data['documents']);
+        $hazards     = $data['hazards']   ?? null;
+        unset($data['documents'], $data['hazards']);
 
         if (empty($data['building_code'])) {
             do {
@@ -89,7 +91,11 @@ class BuildingController extends Controller
             );
         }
 
-        $building->load(['barangay', 'buildingType', 'buildingStatus']);
+        if ($hazards) {
+            $this->syncHazards($building, $hazards);
+        }
+
+        $building->load(['barangay', 'buildingType', 'buildingStatus', 'hazardAssessments.hazardType']);
 
         BuildingActivityLog::create([
             'building_id' => $building->building_id,
@@ -131,7 +137,7 @@ class BuildingController extends Controller
 
         $old = $building->toArray();
         $building->update($request->validated());
-        $building->load(['barangay', 'buildingType', 'buildingStatus']);
+        $building->load(['barangay', 'buildingType', 'buildingStatus', 'hazardAssessments.hazardType']);
 
         BuildingActivityLog::create([
             'building_id' => $building->building_id,
@@ -277,5 +283,34 @@ class BuildingController extends Controller
             'type'     => 'FeatureCollection',
             'features' => $features,
         ]);
+    }
+
+    private function syncHazards(Building $building, array $hazards): void
+    {
+        $existing = $building->hazardAssessments()->get()->keyBy('hazard_assessment_id');
+        $keep = [];
+
+        foreach ($hazards as $h) {
+            $attrs = [
+                'hazard_type_id'    => $h['hazard_type_id'],
+                'hazard_level'      => $h['hazard_level'],
+                'dataset_name'      => $h['dataset_name'] ?? null,
+                'assessment_date'   => $h['assessment_date'] ?? null,
+                'assessment_notes'  => $h['assessment_notes'] ?? null,
+            ];
+            $id = $h['hazard_assessment_id'] ?? null;
+
+            if ($id && $existing->has($id)) {
+                $existing[$id]->update($attrs);
+                $keep[] = $id;
+            } else {
+                $keep[] = $building->hazardAssessments()->create($attrs)->hazard_assessment_id;
+            }
+        }
+
+        $removed = $existing->keys()->diff($keep);
+        if ($removed->isNotEmpty()) {
+            BuildingHazardAssessment::whereIn('hazard_assessment_id', $removed)->delete();
+        }
     }
 }
