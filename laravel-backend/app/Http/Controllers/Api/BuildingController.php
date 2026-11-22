@@ -44,8 +44,12 @@ class BuildingController extends Controller
             $query->where('building_status_id', $statusId);
         }
 
-        $perPage = min((int) $request->query('per_page', 15), 500);
-        $buildings = $query->orderBy('building_name')->paginate($perPage);
+        $sortable = ['building_name', 'building_code', 'year_built', 'created_at'];
+        $sortBy  = in_array($request->query('sort_by'), $sortable) ? $request->query('sort_by') : 'building_name';
+        $sortDir = $request->query('sort_dir') === 'desc' ? 'desc' : 'asc';
+
+        $perPage   = min((int) $request->query('per_page', 15), 500);
+        $buildings = $query->orderBy($sortBy, $sortDir)->paginate($perPage);
 
         return $this->success([
             'data' => BuildingResource::collection($buildings->items()),

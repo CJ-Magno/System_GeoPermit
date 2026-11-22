@@ -40,8 +40,12 @@ class UserController extends Controller
             $query->where('role_id', $roleId);
         }
 
+        $sortable = ['last_name', 'first_name', 'email', 'created_at'];
+        $sortBy  = in_array($request->query('sort_by'), $sortable) ? $request->query('sort_by') : 'last_name';
+        $sortDir = $request->query('sort_dir') === 'desc' ? 'desc' : 'asc';
+
         $perPage = min((int) $request->query('per_page', 15), 100);
-        $users = $query->orderBy('last_name')->paginate($perPage);
+        $users   = $query->orderBy($sortBy, $sortDir)->paginate($perPage);
 
         return $this->success([
             'data'       => UserResource::collection($users->items()),
