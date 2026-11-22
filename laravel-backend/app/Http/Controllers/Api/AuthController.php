@@ -23,6 +23,11 @@ class AuthController extends Controller
     public function login(LoginRequest $request): JsonResponse
     {
         if (! Auth::attempt($request->only('email', 'password'))) {
+            $attempted = User::where('email', $request->email)->first();
+            BuildingActivityLog::write($attempted?->user_id, 'auth_failed', [
+                'entity_type' => 'auth',
+                'description' => 'Failed login attempt for: ' . $request->email,
+            ]);
             return $this->unauthorized('Invalid username or password.');
         }
 
@@ -30,6 +35,10 @@ class AuthController extends Controller
 
         if (! $user->is_active) {
             Auth::logout();
+            BuildingActivityLog::write($user->user_id, 'auth_failed', [
+                'entity_type' => 'auth',
+                'description' => 'Login blocked — inactive account: ' . $user->email,
+            ]);
             return $this->forbidden('Your account is inactive. Please contact an administrator.');
         }
 
