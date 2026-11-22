@@ -4,6 +4,7 @@ import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { CheckCircle2, XCircle, Circle, Building2, FileText, ClipboardList, AlertTriangle, ChevronDown, Plus, Pencil, X, Bell, CalendarClock } from 'lucide-react'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
+import Modal from '../../components/ui/Modal'
 import { StatusBadge } from '../../components/ui/Badge'
 import { DetailSkeleton } from '../../components/ui/Skeleton'
 import { formatDate, formatDateTime } from '../../utils/formatters'
@@ -163,10 +164,11 @@ export default function PermitDetailPage() {
 
   // Finding modals
   const EMPTY_FINDING = { description: '', severity: 'Minor', deadline_date: '', warning_level: '' }
-  const [findingModal, setFindingModal] = useState(null)   // null | 'add' | finding object (edit)
+  const [findingModal, setFindingModal] = useState(null)
   const [findingForm, setFindingForm] = useState(EMPTY_FINDING)
-  const [resolveModal, setResolveModal] = useState(null)   // null | finding object
+  const [resolveModal, setResolveModal] = useState(null)
   const [resolveNotes, setResolveNotes] = useState('')
+  const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false)
 
   const bulkOnFileMutation = useMutation({
     mutationFn: () => permitService.markAllDocumentsOnFile(id),
@@ -336,11 +338,7 @@ export default function PermitDetailPage() {
                 )}
                 {canEdit && !allOnFile && (
                   <button
-                    onClick={() => {
-                      if (window.confirm('Mark ALL required documents as On File? This will also update the permit status.')) {
-                        bulkOnFileMutation.mutate()
-                      }
-                    }}
+                    onClick={() => setBulkConfirmOpen(true)}
                     disabled={bulkOnFileMutation.isPending}
                     className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-green-700 text-white hover:bg-green-800 disabled:opacity-50 transition-colors"
                   >
@@ -701,6 +699,27 @@ export default function PermitDetailPage() {
         </div>
       </div>
     )}
+
+    {/* Mark All as On File — Confirmation Modal */}
+    <Modal open={bulkConfirmOpen} onClose={() => setBulkConfirmOpen(false)} title="Mark All as On File" size="sm">
+      <div className="flex items-start gap-3">
+        <div className="w-9 h-9 rounded-lg bg-green-50 flex items-center justify-center flex-shrink-0">
+          <CheckCircle2 size={16} className="text-green-600" />
+        </div>
+        <p className="text-sm text-gray-600 pt-1.5">
+          Mark <span className="font-semibold text-gray-800">all required documents</span> as On File? This will also update the permit status.
+        </p>
+      </div>
+      <div className="flex justify-end gap-2 mt-6">
+        <Button variant="secondary" onClick={() => setBulkConfirmOpen(false)}>Cancel</Button>
+        <Button
+          onClick={() => { setBulkConfirmOpen(false); bulkOnFileMutation.mutate() }}
+          disabled={bulkOnFileMutation.isPending}
+        >
+          {bulkOnFileMutation.isPending ? 'Saving…' : 'Confirm'}
+        </Button>
+      </div>
+    </Modal>
 
     {/* Resolve Finding Modal */}
     {resolveModal && (
