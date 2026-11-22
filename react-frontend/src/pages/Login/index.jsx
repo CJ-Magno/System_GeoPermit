@@ -331,7 +331,10 @@ export default function LoginPage() {
       await login(email, password)
       navigate('/')
     } catch (err) {
-      const msg = err?.response?.data?.message || 'Invalid username or password.'
+      const status = err?.response?.status
+      const msg = status === 429 || status === 401 || status === 403
+        ? 'Invalid email or password.'
+        : (err?.response?.data?.message || 'Invalid email or password.')
       setError(msg)
       setPassword('')
       triggerShake()
