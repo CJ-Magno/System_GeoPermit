@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, Circle, ClipboardList } from 'lucide-react'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
@@ -91,6 +91,7 @@ function DocCheckRow({ doc, checked, onToggle }) {
 
 export default function AddPermitPage() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [searchParams] = useSearchParams()
   const toast = useToast()
 
@@ -140,6 +141,8 @@ export default function AddPermitPage() {
   const mutation = useMutation({
     mutationFn: permitService.create,
     onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['permits'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] })
       toast({ message: 'Permit record created successfully.' })
       navigate(`/permits/${data.permit_id}`)
     },

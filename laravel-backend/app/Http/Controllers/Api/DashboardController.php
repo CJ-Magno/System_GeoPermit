@@ -25,15 +25,16 @@ class DashboardController extends Controller
         $openFindings      = PermitFinding::where('status', 'Open')->count();
         $activeUsers       = User::where('is_active', true)->count();
 
-        $permitsByStatus = Permit::select(
-                DB::raw("COALESCE(permit_statuses.status_name, 'For Review') as status_name"),
-                DB::raw('COUNT(*) as count')
+        $permitsByStatus = DB::table('permits')
+            ->select(
+                DB::raw("COALESCE(ps.status_name, 'For Review') as status_name"),
+                DB::raw('COUNT(*) as cnt')
             )
-            ->leftJoin('permit_statuses', 'permits.permit_status_id', '=', 'permit_statuses.permit_status_id')
+            ->leftJoin('permit_statuses as ps', 'permits.permit_status_id', '=', 'ps.permit_status_id')
             ->whereNull('permits.deleted_at')
-            ->groupBy(DB::raw("COALESCE(permit_statuses.status_name, 'For Review')"))
+            ->groupBy(DB::raw("COALESCE(ps.status_name, 'For Review')"))
             ->get()
-            ->pluck('count', 'status_name');
+            ->pluck('cnt', 'status_name');
 
         $buildingsByBarangay = Building::select('barangays.barangay_name', DB::raw('COUNT(*) as count'))
             ->join('barangays', 'buildings.barangay_id', '=', 'barangays.barangay_id')
