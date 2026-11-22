@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, Circle, ClipboardList } from 'lucide-react'
@@ -94,9 +94,10 @@ export default function AddPermitPage() {
   const queryClient = useQueryClient()
   const [searchParams] = useSearchParams()
   const toast = useToast()
+  const prefilledBuildingId = searchParams.get('building_id') || ''
 
   const [form, setForm] = useState({
-    building_id: searchParams.get('building_id') || '',
+    building_id: prefilledBuildingId,
     permit_type_id: '',
     permit_status_id: '',
     permit_number: '',
@@ -108,14 +109,32 @@ export default function AddPermitPage() {
   })
   const [errors, setErrors] = useState({})
   const [buildingSearch, setBuildingSearch] = useState('')
+  const [searchActive, setSearchActive] = useState(false)
   const [docsOpen, setDocsOpen] = useState(false)
   const [selectedDocs, setSelectedDocs] = useState(new Set())
   const [docsTouched, setDocsTouched] = useState(false)
 
   const { data: lookups, isLoading: lookupsLoading } = useQuery({ queryKey: ['lookups'], queryFn: lookupService.all })
+
+  // Pre-load the building name when building_id comes from URL
+  const { data: prefilledBuilding } = useQuery({
+    queryKey: ['building', prefilledBuildingId],
+    queryFn: () => buildingService.get(prefilledBuildingId),
+    enabled: !!prefilledBuildingId,
+  })
+
+  const [buildingLabel, setBuildingLabel] = useState('')
+  useEffect(() => {
+    if (prefilledBuilding) {
+      const b = prefilledBuilding
+      setBuildingLabel(`${b.building_code} — ${b.building_name}`)
+    }
+  }, [prefilledBuilding])
+
   const { data: buildingsData } = useQuery({
     queryKey: ['buildings', { search: buildingSearch }],
     queryFn: () => buildingService.list({ search: buildingSearch, page: 1 }),
+    enabled: searchActive && buildingSearch.length >= 2,
   })
 
   const buildings = buildingsData?.data || []
@@ -147,8 +166,15 @@ export default function AddPermitPage() {
       navigate(`/permits/${data.permit_id}`)
     },
     onError: (err) => {
-      if (err?.response?.status === 422) setErrors(err.response.data.errors || {})
-      else toast({ message: 'Failed to save permit record.', type: 'error' })
+      if (err?.response?.status === 422) {
+        const errs = err.response.data.errors || {}
+        setErrors(errs)
+        const messages = Object.values(errs).flat()
+        toast({ message: messages[0] || 'Please fix the errors below.', type: 'error' })
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      } else {
+        toast({ message: 'Failed to save permit record.', type: 'error' })
+      }
     },
   })
 
@@ -179,27 +205,46 @@ export default function AddPermitPage() {
           <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
             <div className='sm:col-span-2'>
               <Field label='Building' required error={errors.building_id?.[0]}>
-                <input
-                  className={inputCls}
-                  placeholder='Search building name or code...'
-                  value={buildingSearch}
-                  onChange={e => setBuildingSearch(e.target.value)}
-                />
-                {buildings.length > 0 && (
-                  <div className='border border-gray-200 rounded-lg mt-1 max-h-40 overflow-y-auto'>
-                    {buildings.map(b => (
-                      <button
-                        key={b.building_id}
-                        type='button'
-                        onClick={() => { set('building_id', b.building_id); setBuildingSearch(`${b.building_code} — ${b.building_name}`) }}
-                        className={`w-full text-left px-3 py-2 text-sm hover:bg-blue-50 transition-colors ${form.building_id === b.building_id ? 'bg-blue-50 font-medium' : ''}`}
-                      >
-                        <span className='font-medium text-blue-600'>{b.building_code}</span>
-                        <span className='text-gray-600'> — {b.building_name}</span>
-                        <span className='text-xs text-gray-400 ml-2'>{b.barangay_name}</span>
-                      </button>
-                    ))}
+                {form.building_id && !searchActive ? (
+                  <div className='flex items-center gap-2'>
+                    <div className={`flex-1 px-3 py-2 text-sm border rounded-lg bg-blue-50 border-blue-200 text-blue-800 ${errors.building_id ? 'border-red-300' : ''}`}>
+                      {buildingLabel || `Building ID: ${form.building_id}`}
+                    </div>
+                    <button type='button' onClick={() => { setSearchActive(true); setForm(f => ({ ...f, building_id: '' })); setBuildingLabel('') }} className='text-xs text-blue-700 hover:underline whitespace-nowrap'>
+                      Change
+                    </button>
                   </div>
+                ) : (
+                  <>
+                    <input
+                      className={inputCls}
+                      placeholder='Type to search building name or code...'
+                      value={buildingSearch}
+                      onChange={e => { setBuildingSearch(e.target.value); setSearchActive(true) }}
+                      autoFocus={searchActive}
+                    />
+                    {buildings && buildings.length > 0 && buildingSearch.length >= 2 && (
+                      <div className='border border-gray-200 rounded-lg mt-1 max-h-40 overflow-y-auto'>
+                        {buildings.map(b => (
+                          <button
+                            key={b.building_id}
+                            type='button'
+                            onClick={() => {
+                              set('building_id', b.building_id)
+                              setBuildingSearch('')
+                              setBuildingLabel(`${b.building_code} — ${b.building_name}`)
+                              setSearchActive(false)
+                            }}
+                            className='w-full text-left px-3 py-2 text-sm hover:bg-blue-50 transition-colors'
+                          >
+                            <span className='font-medium text-blue-600'>{b.building_code}</span>
+                            <span className='text-gray-600'> — {b.building_name}</span>
+                            <span className='text-xs text-gray-400 ml-2'>{b.barangay_name}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </>
                 )}
               </Field>
             </div>
