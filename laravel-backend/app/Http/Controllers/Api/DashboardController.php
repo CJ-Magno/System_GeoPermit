@@ -37,10 +37,11 @@ class DashboardController extends Controller
             ->get()
             ->pluck('cnt', 'status_name');
 
-        // Any permits not captured by the status join → For Review
-        $permitStatusTotal = $permitsByStatus->sum();
-        if ($totalPermits > $permitStatusTotal) {
-            $permitsByStatus['For Review'] = ($permitsByStatus['For Review'] ?? 0) + ($totalPermits - $permitStatusTotal);
+        // Any permits under unknown/legacy status names → bucket into For Review
+        $knownPermitStatuses = ['Verified', 'For Review', 'Expired', 'Revoked'];
+        $knownPermitTotal = collect($knownPermitStatuses)->sum(fn($s) => $permitsByStatus[$s] ?? 0);
+        if ($totalPermits > $knownPermitTotal) {
+            $permitsByStatus['For Review'] = ($permitsByStatus['For Review'] ?? 0) + ($totalPermits - $knownPermitTotal);
         }
 
         $buildingsByStatus = DB::table('building_statuses')
@@ -53,10 +54,11 @@ class DashboardController extends Controller
             ->get()
             ->pluck('cnt', 'status_name');
 
-        // Any buildings not captured by the status join → For Review
-        $buildingStatusTotal = $buildingsByStatus->sum();
-        if ($totalBuildings > $buildingStatusTotal) {
-            $buildingsByStatus['For Review'] = ($buildingsByStatus['For Review'] ?? 0) + ($totalBuildings - $buildingStatusTotal);
+        // Any buildings under unknown/legacy status names → bucket into For Review
+        $knownBuildingStatuses = ['Verified', 'For Review', 'Under Construction', 'Under Renovation', 'Condemned'];
+        $knownBuildingTotal = collect($knownBuildingStatuses)->sum(fn($s) => $buildingsByStatus[$s] ?? 0);
+        if ($totalBuildings > $knownBuildingTotal) {
+            $buildingsByStatus['For Review'] = ($buildingsByStatus['For Review'] ?? 0) + ($totalBuildings - $knownBuildingTotal);
         }
 
         $buildingsByBarangay = Building::select('barangays.barangay_name', DB::raw('COUNT(*) as count'))
