@@ -12,6 +12,18 @@ class UpdatePermitRequest extends FormRequest
         return $this->user()?->canEdit() ?? false;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'permit_status_id'  => $this->permit_status_id  ?: null,
+            'issue_date'        => $this->issue_date         ?: null,
+            'expiry_date'       => $this->expiry_date        ?: null,
+            'issuing_authority' => $this->issuing_authority  ?: null,
+            'permit_fee_amount' => ($this->permit_fee_amount !== null && $this->permit_fee_amount !== '') ? $this->permit_fee_amount : null,
+            'remarks'           => $this->remarks            ?: null,
+        ]);
+    }
+
     public function rules(): array
     {
         $permitId = $this->route('permit');
@@ -20,7 +32,7 @@ class UpdatePermitRequest extends FormRequest
             'permit_number'    => ['sometimes', 'string', 'max:50', Rule::unique('permits', 'permit_number')->ignore($permitId, 'permit_id')],
             'building_id'      => ['sometimes', 'exists:buildings,building_id'],
             'permit_type_id'   => ['sometimes', 'exists:permit_types,permit_type_id'],
-            'permit_status_id' => ['sometimes', 'exists:permit_statuses,permit_status_id'],
+            'permit_status_id' => ['sometimes', 'nullable', 'exists:permit_statuses,permit_status_id'],
             'issue_date'       => ['nullable', 'date'],
             'expiry_date'      => ['nullable', 'date'],
             'issuing_authority'=> ['nullable', 'string', 'max:255'],

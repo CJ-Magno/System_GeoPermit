@@ -11,6 +11,19 @@ class StorePermitRequest extends FormRequest
         return $this->user()?->canEdit() ?? false;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'permit_number'     => $this->permit_number     ?: null,
+            'permit_status_id'  => $this->permit_status_id  ?: null,
+            'issue_date'        => $this->issue_date         ?: null,
+            'expiry_date'       => $this->expiry_date        ?: null,
+            'issuing_authority' => $this->issuing_authority  ?: null,
+            'permit_fee_amount' => ($this->permit_fee_amount !== null && $this->permit_fee_amount !== '') ? $this->permit_fee_amount : null,
+            'remarks'           => $this->remarks            ?: null,
+        ]);
+    }
+
     public function rules(): array
     {
         return [
