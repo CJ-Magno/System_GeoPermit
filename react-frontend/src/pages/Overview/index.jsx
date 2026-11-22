@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Building2, FileText, AlertCircle, TriangleAlert, ArrowRight, TrendingUp } from 'lucide-react'
+import { Building2, FileText, AlertCircle, TriangleAlert, ArrowRight, TrendingUp, FileCheck } from 'lucide-react'
 import StatCard from '../../components/ui/StatCard'
 import Card from '../../components/ui/Card'
 import { Table, Skeleton as TableSkeleton } from '../../components/ui/Table'
@@ -62,6 +62,10 @@ export default function OverviewPage() {
   const expired   = byStatus['Expired']   || 0
   const revoked   = byStatus['Revoked']   || 0
 
+  const byBldgStatus       = stats?.buildings_by_status || {}
+  const verifiedBuildings  = byBldgStatus['Verified']    || 0
+  const forReviewBuildings = byBldgStatus['For Review']  || 0
+
   const counts = { verified, forReview, expired, revoked }
   const recentBuildings = stats?.recent_buildings || []
 
@@ -83,12 +87,13 @@ export default function OverviewPage() {
   return (
     <div className="space-y-6">
       {/* Stat cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <StatCard loading={statsLoading} title="Public Buildings"       value={publicBuildings}  subtitle="Government-owned"            icon={Building2}     color="blue"    />
-        <StatCard loading={statsLoading} title="Private Buildings"      value={privateBuildings} subtitle="Privately-owned"             icon={Building2}     color="gray"    />
-        <StatCard loading={statsLoading} title="Permit Records"         value={totalPermits}     subtitle="Existing records on file"    icon={FileText}      color="emerald" />
-        <StatCard loading={statsLoading} title="For Review"             value={forReview}        subtitle="Needs staff attention"       icon={AlertCircle}   color="amber"   />
-        <StatCard loading={statsLoading} title="High Hazard Exposure"   value={highHazard}       subtitle="Based on available data"     icon={TriangleAlert} color="red"     />
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        <StatCard loading={statsLoading} title="Public Buildings"      value={publicBuildings}   subtitle="Government-owned"          icon={Building2}     color="blue"    />
+        <StatCard loading={statsLoading} title="Private Buildings"     value={privateBuildings}  subtitle="Privately-owned"           icon={Building2}     color="gray"    />
+        <StatCard loading={statsLoading} title="Verified Permits"      value={verified}          subtitle="All requirements met"      icon={FileCheck}     color="emerald" />
+        <StatCard loading={statsLoading} title="Permits For Review"    value={forReview}         subtitle="Needs staff attention"     icon={FileText}      color="amber"   />
+        <StatCard loading={statsLoading} title="Buildings For Review"  value={forReviewBuildings} subtitle="Pending verification"    icon={AlertCircle}   color="amber"   />
+        <StatCard loading={statsLoading} title="High Hazard Exposure"  value={highHazard}        subtitle="Based on available data"   icon={TriangleAlert} color="red"     />
       </div>
 
       {/* Map + compliance */}
