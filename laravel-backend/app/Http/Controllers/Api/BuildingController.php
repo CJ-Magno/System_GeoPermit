@@ -10,6 +10,8 @@ use App\Models\Building;
 use App\Models\BuildingActivityLog;
 use App\Models\BuildingHazardAssessment;
 use App\Models\BuildingLandscapeFeature;
+use App\Models\BuildingStatus;
+use App\Models\Permit;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -119,6 +121,14 @@ class BuildingController extends Controller
         if (! $building) {
             return $this->notFound('Building not found.');
         }
+
+        $this->syncBuildingStatus($building);
+        $building->refresh()->load([
+            'barangay', 'buildingType', 'buildingStatus',
+            'hazardAssessments.hazardType', 'landscapeFeatures',
+            'permits.permitType', 'permits.permitStatus',
+            'activityLogs.user',
+        ]);
 
         return $this->success(new BuildingResource($building));
     }
@@ -283,6 +293,26 @@ class BuildingController extends Controller
             'type'     => 'FeatureCollection',
             'features' => $features,
         ]);
+    }
+
+    private function syncBuildingStatus(Building $building): void
+    {
+        $locked = ['Under Construction', 'Under Renovation', 'Condemned'];
+        if (in_array($building->buildingStatus?->status_name, $locked)) {
+            return;
+        }
+
+        $hasVerified = Permit::where('building_id', $building->building_id)
+            ->whereNull('deleted_at')
+            ->whereHas('permitStatus', fn ($q) => $q->where('status_name', 'Verified'))
+            ->exists();
+
+        $targetName = $hasVerified ? 'Verified' : 'For Review';
+        $target = BuildingStatus::where('status_name', $targetName)->first();
+
+        if ($target && $building->building_status_id !== $target->building_status_id) {
+            $building->update(['building_status_id' => $target->building_status_id]);
+        }
     }
 
     private function syncHazards(Building $building, array $hazards): void
