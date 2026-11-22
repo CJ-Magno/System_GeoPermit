@@ -75,6 +75,7 @@ export default function BuildingDetailPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['building', id] })
       queryClient.invalidateQueries({ queryKey: ['buildings'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] })
       toast({ message: 'Building status updated.' })
       setStatusModal(false)
     },

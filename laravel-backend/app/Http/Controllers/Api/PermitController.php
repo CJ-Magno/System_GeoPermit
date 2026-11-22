@@ -154,6 +154,8 @@ class PermitController extends Controller
 
         $permit->update($request->validated());
         $permit->load(['building', 'permitType', 'permitStatus']);
+        $this->syncPermitStatus($permit);
+        $permit->refresh()->load(['building', 'permitType', 'permitStatus']);
 
         BuildingActivityLog::write($request->user()->user_id, 'permit_updated', [
             'building_id' => $permit->building_id,

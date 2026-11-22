@@ -148,6 +148,8 @@ class BuildingController extends Controller
         $old = $building->toArray();
         $building->update($request->validated());
         $building->load(['barangay', 'buildingType', 'buildingStatus', 'hazardAssessments.hazardType']);
+        $this->syncBuildingStatus($building);
+        $building->refresh()->load(['barangay', 'buildingType', 'buildingStatus', 'hazardAssessments.hazardType']);
 
         BuildingActivityLog::create([
             'building_id' => $building->building_id,

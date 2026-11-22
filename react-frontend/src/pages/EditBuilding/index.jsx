@@ -113,6 +113,7 @@ export default function EditBuildingPage() {
       // Mark list + map/overview data stale (marker colors); they reload in the background when opened
       queryClient.invalidateQueries({ queryKey: ['buildings'] })
       queryClient.invalidateQueries({ queryKey: ['buildings-geojson'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] })
       toast({ message: 'Building record updated.' })
       navigate(`/buildings/${id}`)
     },
