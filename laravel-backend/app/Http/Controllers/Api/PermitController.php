@@ -276,7 +276,7 @@ class PermitController extends Controller
         if ($onFileCount >= $requiredTotal) {
             $targetStatus = 'Compliant';
         } elseif ($anySubmitted > 0) {
-            $targetStatus = 'For review';
+            $targetStatus = 'For Review';
         } else {
             $targetStatus = 'Incomplete';
         }

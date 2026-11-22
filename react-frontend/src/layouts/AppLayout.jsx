@@ -95,9 +95,7 @@ function Sidebar({ onClose, onLogout }) {
     <aside className="flex flex-col w-56 h-full" style={{ backgroundColor: SIDEBAR_BG }}>
       {/* Logo */}
       <div className="flex items-center gap-3 px-4 py-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-        <div className="w-7 h-7 rounded-md bg-blue-700 flex items-center justify-center text-white font-semibold text-xs flex-shrink-0">
-          G
-        </div>
+        <img src="/bongabong-logo.png" alt="Bongabong Seal" className="w-8 h-8 rounded-full flex-shrink-0 object-cover" />
         <div className="min-w-0 flex-1">
           <div className="text-white font-semibold text-sm leading-tight">GeoPermit</div>
           <div className="text-[10px] uppercase tracking-widest leading-tight text-gray-500">
@@ -263,7 +261,8 @@ export default function AppLayout() {
           <button onClick={() => setSidebarOpen(true)} className="p-1.5 text-gray-400 hover:text-white">
             <Menu size={19} />
           </button>
-          <span className="ml-2 font-semibold text-white text-sm">GeoPermit</span>
+          <img src="/bongabong-logo.png" alt="Bongabong Seal" className="ml-2 w-6 h-6 rounded-full object-cover" />
+          <span className="ml-1.5 font-semibold text-white text-sm">GeoPermit</span>
         </div>
 
         <PageHeader onLogout={openLogout} />

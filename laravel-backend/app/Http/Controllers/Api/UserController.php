@@ -92,6 +92,9 @@ class UserController extends Controller
 
         if (isset($data['password'])) {
             $data['password'] = Hash::make($data['password']);
+            \Illuminate\Support\Facades\DB::table('admin_password_reset_requests')
+                ->where('email', $user->email)
+                ->delete();
         }
 
         $user->update($data);

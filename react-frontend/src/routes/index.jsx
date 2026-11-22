@@ -39,6 +39,7 @@ export default function AppRoutes() {
     <Suspense fallback={null}>
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+
       <Route path="/403" element={<ForbiddenPage />} />
       <Route path="*" element={<NotFoundPage />} />
       <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>

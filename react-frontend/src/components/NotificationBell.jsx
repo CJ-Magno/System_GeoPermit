@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Bell, FileWarning, CalendarClock, ClipboardList, TriangleAlert, CheckCheck, BellOff } from 'lucide-react'
+import { Bell, FileWarning, CalendarClock, ClipboardList, TriangleAlert, CheckCheck, BellOff, KeyRound } from 'lucide-react'
 import { notificationService } from '../services/notifications'
 import { Skeleton, SkeletonGroup } from './ui/Skeleton'
 import { formatDate } from '../utils/formatters'
@@ -14,6 +14,7 @@ const TYPE_STYLE = {
   finding_open:     { icon: ClipboardList, bg: 'bg-amber-50',  fg: 'text-amber-600' },
   buildings_review: { icon: ClipboardList, bg: 'bg-blue-50',   fg: 'text-blue-600' },
   high_risk:        { icon: TriangleAlert, bg: 'bg-red-50',    fg: 'text-red-600' },
+  password_reset:   { icon: KeyRound,      bg: 'bg-purple-50', fg: 'text-purple-600' },
 }
 
 function NotificationItem({ n, onOpen }) {

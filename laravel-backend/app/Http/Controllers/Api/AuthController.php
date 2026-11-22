@@ -12,6 +12,7 @@ use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
@@ -94,8 +95,17 @@ class AuthController extends Controller
     {
         $request->validate(['email' => 'required|email']);
 
-        // Generic message regardless of whether the email exists (security best practice)
-        return $this->success(null, 'If that email is registered, your administrator has been notified. Please contact your office directly to follow up on the password reset.');
+        $user = User::where('email', $request->email)->first();
+
+        if ($user) {
+            DB::table('admin_password_reset_requests')->upsert([
+                'user_id'    => $user->user_id,
+                'email'      => $user->email,
+                'created_at' => now(),
+            ], ['email']);
+        }
+
+        return $this->success(null, 'Your request has been submitted. Please contact your System Administrator to reset your password.');
     }
 
     public function updateProfile(Request $request): JsonResponse

@@ -52,4 +52,5 @@ class User extends Authenticatable
     {
         return $this->role_name === 'MEO Personnel';
     }
+
 }
