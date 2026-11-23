@@ -13,7 +13,16 @@ class StoreBuildingRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        // If building_status_id is not set, default to the first non-Condemned status (For review)
+        $statusId = $this->building_status_id ?: null;
+        if (! $statusId) {
+            $statusId = \Illuminate\Support\Facades\DB::table('building_statuses')
+                ->orderByRaw("CASE WHEN status_name = 'Condemned' THEN 1 ELSE 0 END, status_name")
+                ->value('building_status_id');
+        }
+
         $this->merge([
+            'building_status_id' => $statusId,
             'building_code'    => $this->building_code    ?: null,
             'street_address'   => $this->street_address   ?: null,
             'managing_office'  => $this->managing_office  ?: null,
