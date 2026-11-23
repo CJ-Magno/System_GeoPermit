@@ -37,7 +37,7 @@ class LookupController extends Controller
     public function buildingStatuses(): JsonResponse
     {
         return $this->success(
-            BuildingStatus::orderBy('status_name')->get(['building_status_id', 'status_name'])
+            BuildingStatus::orderByRaw("CASE WHEN status_name = 'Condemned' THEN 1 ELSE 0 END, status_name")->get(['building_status_id', 'status_name'])
         );
     }
 
@@ -89,7 +89,7 @@ class LookupController extends Controller
         $data = Cache::remember('lookups.all', 3600, fn () => [
             'barangays'         => Barangay::orderBy('barangay_name')->get(['barangay_id', 'barangay_name'])->values()->toArray(),
             'building_types'    => BuildingType::orderBy('ownership_type')->orderBy('type_name')->get(['building_type_id', 'type_name', 'ownership_type'])->values()->toArray(),
-            'building_statuses' => BuildingStatus::orderBy('status_name')->get(['building_status_id', 'status_name'])->values()->toArray(),
+            'building_statuses' => BuildingStatus::orderByRaw("CASE WHEN status_name = 'Condemned' THEN 1 ELSE 0 END, status_name")->get(['building_status_id', 'status_name'])->values()->toArray(),
             'permit_types'      => PermitType::orderBy('type_name')->get(['permit_type_id', 'type_name'])->values()->toArray(),
             'permit_statuses'   => PermitStatus::orderBy('status_name')->get(['permit_status_id', 'status_name'])->values()->toArray(),
             'document_types'    => DocumentType::orderBy('document_name')->get(['document_type_id', 'document_name', 'is_required'])->values()->toArray(),
