@@ -15,7 +15,6 @@ class UpdateBuildingRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'building_code'      => $this->building_code      ?: null,
             'ownership_type'     => $this->ownership_type     ?: null,
             'building_type_id'   => $this->building_type_id   ?: null,
             'building_status_id' => $this->building_status_id ?: null,
