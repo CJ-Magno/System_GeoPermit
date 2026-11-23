@@ -36,7 +36,7 @@ class UpdateBuildingRequest extends FormRequest
         $buildingId = $this->route('building');
 
         return [
-            'building_code'           => ['sometimes', 'string', 'max:20', Rule::unique('buildings', 'building_code')->ignore($buildingId, 'building_id')],
+            'building_code'           => ['sometimes', 'nullable', 'string', 'max:20', Rule::unique('buildings', 'building_code')->ignore($buildingId, 'building_id')],
             'building_name'           => ['sometimes', 'string', 'max:255'],
             'ownership_type'          => ['sometimes', 'nullable', 'in:Public,Private'],
             'building_type_id'        => ['sometimes', 'nullable', 'exists:building_types,building_type_id'],
