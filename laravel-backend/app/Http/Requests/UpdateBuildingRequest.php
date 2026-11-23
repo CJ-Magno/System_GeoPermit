@@ -12,6 +12,21 @@ class UpdateBuildingRequest extends FormRequest
         return $this->user()?->canEdit() ?? false;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'building_code'    => $this->building_code    ?: null,
+            'street_address'   => $this->street_address   ?: null,
+            'managing_office'  => $this->managing_office  ?: null,
+            'description'      => $this->description      ?: null,
+            'coordinate_source'=> $this->coordinate_source ?: null,
+            'year_built'       => ($this->year_built !== null && $this->year_built !== '') ? $this->year_built : null,
+            'latitude'         => ($this->latitude  !== null && $this->latitude  !== '') ? $this->latitude  : null,
+            'longitude'        => ($this->longitude !== null && $this->longitude !== '') ? $this->longitude : null,
+            'elevation_m'      => ($this->elevation_m !== null && $this->elevation_m !== '') ? $this->elevation_m : null,
+        ]);
+    }
+
     public function rules(): array
     {
         $buildingId = $this->route('building');
