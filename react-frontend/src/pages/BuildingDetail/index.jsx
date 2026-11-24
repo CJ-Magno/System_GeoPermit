@@ -367,7 +367,7 @@ export default function BuildingDetailPage() {
                 className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 disabled:opacity-50 transition-colors flex-shrink-0 ml-3"
               >
                 <Sparkles size={12} />
-                {predictHazardMutation.isPending ? 'Predicting…' : 'Predict with ML'}
+                {predictHazardMutation.isPending ? 'Predicting…' : 'Hazard Prediction'}
               </button>
             )}
           </div>
@@ -379,7 +379,7 @@ export default function BuildingDetailPage() {
                 <div className="flex items-center gap-2">
                   <Sparkles size={14} className="text-blue-600" />
                   <span className="text-xs font-semibold text-blue-800">
-                    ML Prediction — KNN ({hazardPrediction.neighbors_used} neighbors, avg {hazardPrediction.avg_distance_m} m)
+                    GeoPermit Prediction ({hazardPrediction.neighbors_used} nearby buildings, avg {hazardPrediction.avg_distance_m} m)
                   </span>
                 </div>
                 {canEdit && (

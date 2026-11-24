@@ -301,7 +301,7 @@ class BuildingController extends Controller
 
         $predictions = [];
         $avgDist     = round($neighbors->avg('distance_m'));
-        $note        = sprintf('KNN prediction — based on %d nearest building(s), avg %.0f m away.', $neighbors->count(), $avgDist);
+        $note        = sprintf('GeoPermit prediction — based on %d nearest building(s), avg %.0f m away.', $neighbors->count(), $avgDist);
 
         foreach ($hazardVotes as $typeId => $data) {
             arsort($data['votes']);
@@ -312,7 +312,7 @@ class BuildingController extends Controller
                 'hazard_type'      => $data['name'],
                 'hazard_level'     => $winnerLevel,
                 'confidence'       => $total > 0 ? round(reset($data['votes']) / $total * 100) : 0,
-                'dataset_name'     => 'KNN Prediction (ML)',
+                'dataset_name'     => 'GeoPermit Prediction',
                 'assessment_notes' => $note,
             ];
         }
@@ -345,7 +345,7 @@ class BuildingController extends Controller
                 ['building_id' => $building->building_id, 'hazard_type_id' => $a['hazard_type_id']],
                 [
                     'hazard_level'     => $a['hazard_level'],
-                    'dataset_name'     => $a['dataset_name'] ?? 'KNN Prediction (ML)',
+                    'dataset_name'     => $a['dataset_name'] ?? 'GeoPermit Prediction',
                     'assessment_date'  => $a['assessment_date'] ?? now()->toDateString(),
                     'assessment_notes' => $a['assessment_notes'] ?? null,
                 ]
