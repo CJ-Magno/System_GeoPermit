@@ -205,15 +205,22 @@ export default function BuildingDetailPage() {
             </div>
           </div>
           {canEdit && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-shrink-0">
               <button
                 onClick={openStatusModal}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-200 text-gray-700 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-700 transition-colors"
+                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-200 text-gray-700 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-700 transition-colors"
               >
                 <Pencil size={13} /> Change Status
               </button>
+              <button
+                onClick={openStatusModal}
+                className="sm:hidden p-2 rounded-lg border border-gray-200 text-gray-700 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-700 transition-colors"
+                title="Change Status"
+              >
+                <Pencil size={14} />
+              </button>
               <Link to={`/buildings/${id}/edit`}>
-                <Button variant="secondary" size="sm"><Pencil size={14} /> Edit</Button>
+                <Button variant="secondary" size="sm"><Pencil size={14} /> <span className="hidden sm:inline">Edit</span></Button>
               </Link>
             </div>
           )}

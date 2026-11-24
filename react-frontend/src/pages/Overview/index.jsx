@@ -78,9 +78,9 @@ export default function OverviewPage() {
         </Link>
       ),
     },
-    { key: 'barangay_name', label: 'Barangay' },
+    { key: 'barangay_name', label: 'Barangay', className: 'hidden sm:table-cell' },
     { key: 'building_status', label: 'Status', render: r => <StatusBadge status={r.building_status} /> },
-    { key: 'updated_at', label: 'Last Updated', render: r => formatDate(r.updated_at) },
+    { key: 'updated_at', label: 'Last Updated', render: r => formatDate(r.updated_at), className: 'hidden md:table-cell' },
   ]
 
   return (

@@ -50,6 +50,7 @@ export default function SystemLogPage() {
     {
       key: 'created_at',
       label: 'Date & Time',
+      className: 'hidden sm:table-cell',
       render: r => (
         <div className="flex items-center gap-1.5 text-xs text-gray-500">
           <Calendar size={11} className="flex-shrink-0" />
@@ -65,6 +66,7 @@ export default function SystemLogPage() {
     {
       key: 'user_name',
       label: 'User',
+      className: 'hidden md:table-cell',
       render: r => (
         <div className="flex items-center gap-1.5 text-xs text-gray-700">
           <User size={11} className="flex-shrink-0 text-gray-400" />

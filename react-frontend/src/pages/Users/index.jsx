@@ -251,6 +251,7 @@ export default function UsersPage() {
     {
       key: 'role_name',
       label: 'Role',
+      className: 'hidden sm:table-cell',
       render: r => {
         const s = ROLE_STYLES[r.role_name] || { bg: '#F1F5F9', text: '#475569', dot: '#94A3B8' }
         return (
@@ -264,6 +265,7 @@ export default function UsersPage() {
     {
       key: 'is_active',
       label: 'Status',
+      className: 'hidden sm:table-cell',
       render: r => (
         <span className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full ${
           r.is_active ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-500'
@@ -273,7 +275,7 @@ export default function UsersPage() {
         </span>
       ),
     },
-    { key: 'created_at', label: 'Created', render: r => <span className="text-sm text-gray-500">{formatDate(r.created_at)}</span> },
+    { key: 'created_at', label: 'Created', className: 'hidden md:table-cell', render: r => <span className="text-sm text-gray-500">{formatDate(r.created_at)}</span> },
     {
       key: 'actions', label: '',
       render: r => (
