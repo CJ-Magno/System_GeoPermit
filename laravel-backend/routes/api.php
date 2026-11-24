@@ -22,6 +22,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::post('google',          [AuthController::class, 'googleLogin'])->middleware('throttle:10,1')->name('google');
         Route::post('register',        [AuthController::class, 'register'])->name('register');
         Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->name('forgot-password');
+        Route::post('reset-password',  [AuthController::class, 'resetPassword'])->middleware('throttle:10,1')->name('reset-password');
 
         Route::middleware('auth:sanctum')->group(function () {
             Route::get('me',                    [AuthController::class, 'me'])->name('me');

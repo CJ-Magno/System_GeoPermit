@@ -6,6 +6,7 @@ import ErrorBoundary from '../components/ui/ErrorBoundary'
 
 // Each page is its own chunk, downloaded only when first visited (smaller initial load)
 const LoginPage = lazy(() => import('../pages/Login'))
+const ResetPasswordPage = lazy(() => import('../pages/ResetPassword'))
 const OverviewPage = lazy(() => import('../pages/Overview'))
 const BuildingsPage = lazy(() => import('../pages/Buildings'))
 const BuildingDetailPage = lazy(() => import('../pages/BuildingDetail'))
@@ -41,6 +42,7 @@ export default function AppRoutes() {
     <Suspense fallback={null}>
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
 
       <Route path="/403" element={<ForbiddenPage />} />
       <Route path="*" element={<NotFoundPage />} />

@@ -55,7 +55,7 @@ function ForgotPasswordModal({ onClose }) {
           </div>
           <div>
             <h3 className="text-base font-bold text-[#0F172A]">Forgot Password?</h3>
-            <p className="text-xs text-gray-500">We'll notify your administrator.</p>
+            <p className="text-xs text-gray-500">We'll send a reset link to your email.</p>
           </div>
         </div>
         <button onClick={onClose} className="p-1 text-gray-400 hover:text-gray-600 rounded-lg transition-colors">
@@ -70,7 +70,7 @@ function ForgotPasswordModal({ onClose }) {
           </div>
           <p className="text-sm font-semibold text-gray-800">Request Sent</p>
           <p className="text-xs text-gray-500 mt-2 leading-relaxed">
-            Your request has been submitted. Please contact your System Administrator and they will reset your password.
+            Check your email for a password reset link. If you don't receive one, contact your System Administrator.
           </p>
           <button
             onClick={onClose}
@@ -82,7 +82,7 @@ function ForgotPasswordModal({ onClose }) {
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           <p className="text-xs text-gray-600 leading-relaxed">
-            Enter your registered email address. Your System Administrator will be notified and will reset your password.
+            Enter your registered email address and we'll send you a link to reset your password.
           </p>
           {err && (
             <div className="flex items-center gap-2 text-xs text-red-600 bg-red-50 border border-red-200 px-3 py-2 rounded-lg">

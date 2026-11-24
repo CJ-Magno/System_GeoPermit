@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\Rule;
 
 class AuthController extends Controller
@@ -160,14 +161,45 @@ class AuthController extends Controller
         $user = User::where('email', $request->email)->first();
 
         if ($user) {
+            // Store admin request as before
             DB::table('admin_password_reset_requests')->upsert([
                 'user_id'    => $user->user_id,
                 'email'      => $user->email,
                 'created_at' => now(),
             ], ['email']);
+
+            // Also send a reset link email (works if mail is configured)
+            Password::sendResetLink(['email' => $request->email]);
         }
 
-        return $this->success(null, 'Your request has been submitted. Please contact your System Administrator to reset your password.');
+        return $this->success(null, 'If your email is registered, a password reset link has been sent. You may also contact your System Administrator.');
+    }
+
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $request->validate([
+            'token'                 => 'required|string',
+            'email'                 => 'required|email',
+            'password'              => 'required|string|min:8|confirmed',
+            'password_confirmation' => 'required',
+        ]);
+
+        $status = Password::reset(
+            $request->only('email', 'password', 'password_confirmation', 'token'),
+            function (User $user, string $password) {
+                $user->forceFill(['password' => Hash::make($password)])->save();
+            }
+        );
+
+        if ($status === Password::PASSWORD_RESET) {
+            return $this->success(null, 'Password has been reset successfully.');
+        }
+
+        return $this->error(match ($status) {
+            Password::INVALID_TOKEN => 'This password reset link is invalid or has expired.',
+            Password::INVALID_USER  => 'No account found for this email address.',
+            default                 => 'Failed to reset password. Please request a new link.',
+        }, 422);
     }
 
     public function updateProfile(Request $request): JsonResponse
