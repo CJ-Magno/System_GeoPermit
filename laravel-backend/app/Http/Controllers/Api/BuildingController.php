@@ -22,7 +22,7 @@ class BuildingController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $query = Building::with(['barangay', 'buildingType', 'buildingStatus', 'hazardAssessments.hazardType', 'permits']);
+        $query = Building::with(['barangay', 'buildingType', 'buildingStatus', 'hazardAssessments.hazardType', 'permits.permitStatus', 'permits.findings']);
 
         if ($search = $request->query('search')) {
             $query->where(function ($q) use ($search) {

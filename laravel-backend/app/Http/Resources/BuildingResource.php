@@ -70,9 +70,62 @@ class BuildingResource extends JsonResource
                     'created_at' => $log->created_at?->toISOString(),
                 ])->sortByDesc('created_at')->values();
             }),
+            'compliance_score'   => $this->computeComplianceScore(),
             'verified_at'        => $this->verified_at?->toISOString(),
             'created_at'         => $this->created_at?->toISOString(),
             'updated_at'         => $this->updated_at?->toISOString(),
+        ];
+    }
+
+    private function computeComplianceScore(): array
+    {
+        $score = 100;
+
+        // Building status penalty
+        if (($this->buildingStatus?->status_name) === 'For Review') {
+            $score -= 15;
+        }
+
+        // Permit penalties
+        $permits = $this->permits ?? collect();
+
+        if ($permits->isEmpty()) {
+            $score -= 30;
+        } else {
+            $latest = $permits->sortByDesc('expiry_date')->first();
+            $status = $latest?->permitStatus?->status_name;
+
+            if (in_array($status, ['Expired', 'Revoked'])) {
+                $score -= 30;
+            } elseif ($status === 'For Review') {
+                $score -= 20;
+            }
+
+            // Open findings across all permits
+            $openFindings = $permits->sum(
+                fn ($p) => ($p->findings ?? collect())->where('status', 'Open')->count()
+            );
+            if ($openFindings > 0) {
+                $score -= min(20, $openFindings * 5);
+            }
+        }
+
+        // Hazard level penalty
+        match ($this->risk_level) {
+            'High'             => $score -= 10,
+            'Moderate-to-High' => $score -= 5,
+            default            => null,
+        };
+
+        $score = max(0, $score);
+
+        return [
+            'score' => $score,
+            'level' => match (true) {
+                $score >= 75 => 'Low',
+                $score >= 50 => 'Medium',
+                default      => 'High',
+            },
         ];
     }
 }

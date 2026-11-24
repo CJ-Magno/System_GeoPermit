@@ -102,6 +102,26 @@ class DashboardController extends Controller
                 'updated_at'      => $b->updated_at?->toISOString(),
             ]);
 
+        // High-risk buildings: For Review status, or expired/revoked permits, or no permits
+        $highRiskQuery = Building::with(['barangay', 'buildingStatus', 'permits.permitStatus'])
+            ->where(function ($q) {
+                $q->whereHas('buildingStatus', fn ($s) => $s->where('status_name', 'For Review'))
+                  ->orWhereHas('permits.permitStatus', fn ($s) => $s->whereIn('status_name', ['Expired', 'Revoked']))
+                  ->orWhereDoesntHave('permits');
+            });
+
+        $highRiskCount     = $highRiskQuery->count();
+        $highRiskBuildings = $highRiskQuery->orderByDesc('updated_at')->limit(5)->get()
+            ->map(fn ($b) => [
+                'building_id'     => $b->building_id,
+                'building_name'   => $b->building_name,
+                'barangay_name'   => $b->barangay?->barangay_name,
+                'building_status' => $b->buildingStatus?->status_name,
+                'risk_reason'     => $b->buildingStatus?->status_name === 'For Review'
+                    ? 'Status: For Review'
+                    : ($b->permits->isEmpty() ? 'No permits on file' : 'Expired/Revoked permit'),
+            ]);
+
         return [
             'totals' => [
                 'buildings'            => $totalBuildings,
@@ -118,6 +138,8 @@ class DashboardController extends Controller
             'buildings_by_barangay'  => $buildingsByBarangay,
             'recent_permits'         => $recentPermits,
             'recent_buildings'       => $recentBuildings,
+            'high_risk_count'        => $highRiskCount,
+            'high_risk_buildings'    => $highRiskBuildings,
         ];
     }
 }

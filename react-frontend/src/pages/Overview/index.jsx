@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Building2, FileText, AlertCircle, TriangleAlert, ArrowRight, TrendingUp, FileCheck } from 'lucide-react'
+import { Building2, FileText, AlertCircle, TriangleAlert, ArrowRight, TrendingUp, FileCheck, ShieldAlert } from 'lucide-react'
 import StatCard from '../../components/ui/StatCard'
 import Card from '../../components/ui/Card'
 import { Table, Skeleton as TableSkeleton } from '../../components/ui/Table'
@@ -66,7 +66,9 @@ export default function OverviewPage() {
   const forReviewBuildings = byBldgStatus['For Review']  || 0
 
   const counts = { verified, forReview, expired, revoked }
-  const recentBuildings = stats?.recent_buildings || []
+  const recentBuildings    = stats?.recent_buildings   || []
+  const highRiskBuildings  = stats?.high_risk_buildings || []
+  const highRiskCount      = stats?.high_risk_count     ?? 0
 
   const tableColumns = [
     {
@@ -148,6 +150,40 @@ export default function OverviewPage() {
           </div>
         </Card>
       </div>
+
+      {/* Compliance Risk Alert */}
+      {!statsLoading && highRiskCount > 0 && (
+        <Card
+          title="High Compliance Risk"
+          actions={
+            <Link to="/buildings" className="flex items-center gap-1 text-xs text-red-700 hover:text-red-800 font-medium">
+              View all <ArrowRight size={12} />
+            </Link>
+          }
+        >
+          <div className="flex items-center gap-3 mb-4 p-3 bg-red-50 rounded-lg border border-red-100">
+            <ShieldAlert size={16} className="text-red-600 flex-shrink-0" />
+            <p className="text-xs text-red-700">
+              <span className="font-semibold">{highRiskCount} building{highRiskCount !== 1 ? 's' : ''}</span> need attention — expired permits, missing permits, or pending review.
+            </p>
+          </div>
+          <div className="space-y-2">
+            {highRiskBuildings.map(b => (
+              <div key={b.building_id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                <div className="min-w-0">
+                  <Link to={`/buildings/${b.building_id}`} className="text-sm font-medium text-blue-700 hover:underline truncate block">
+                    {b.building_name}
+                  </Link>
+                  <div className="text-[11px] text-gray-400 mt-0.5">{b.barangay_name}</div>
+                </div>
+                <span className="text-[11px] font-medium text-red-600 bg-red-50 border border-red-100 px-2 py-0.5 rounded-full ml-3 flex-shrink-0 whitespace-nowrap">
+                  {b.risk_reason}
+                </span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       {/* Recently updated */}
       <Card

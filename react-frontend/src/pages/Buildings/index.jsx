@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient, useMutation, keepPreviousData } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Plus, Search, Eye, Pencil, Building2, ChevronDown, MapPin, X } from 'lucide-react'
+import { Plus, Search, Eye, Pencil, Building2, ChevronDown, MapPin, X, ShieldAlert } from 'lucide-react'
 import { Table, Skeleton } from '../../components/ui/Table'
 import { StatusBadge } from '../../components/ui/Badge'
 import Pagination from '../../components/ui/Pagination'
@@ -9,6 +9,23 @@ import { buildingService } from '../../services/buildings'
 import { lookupService } from '../../services/lookups'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../components/ui/Toast'
+
+const SCORE_STYLES = {
+  Low:    { bg: 'bg-green-50',  text: 'text-green-700',  dot: 'bg-green-500'  },
+  Medium: { bg: 'bg-amber-50',  text: 'text-amber-700',  dot: 'bg-amber-500'  },
+  High:   { bg: 'bg-red-50',    text: 'text-red-700',    dot: 'bg-red-500'    },
+}
+
+function ComplianceScoreBadge({ score }) {
+  if (!score) return <span className="text-gray-300 text-xs">—</span>
+  const s = SCORE_STYLES[score.level] || SCORE_STYLES.Medium
+  return (
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium ${s.bg} ${s.text}`}>
+      <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
+      {score.level} <span className="opacity-60">({score.score})</span>
+    </span>
+  )
+}
 
 export default function BuildingsPage() {
   const { canEdit, canAddBuilding } = useAuth()
@@ -102,6 +119,12 @@ export default function BuildingsPage() {
         : <span className="text-gray-300">—</span>,
     },
     { key: 'building_status', label: 'Status', render: r => <StatusBadge status={r.building_status} /> },
+    {
+      key: 'compliance_score',
+      label: 'Compliance',
+      className: 'hidden sm:table-cell',
+      render: r => <ComplianceScoreBadge score={r.compliance_score} />,
+    },
     {
       key: 'actions', label: '',
       render: r => (

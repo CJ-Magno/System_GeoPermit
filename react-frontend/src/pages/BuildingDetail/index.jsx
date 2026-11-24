@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Pencil, MapPin, FileText, TriangleAlert, TreePine, Activity, Building2, Plus, ChevronDown, X } from 'lucide-react'
+import { Pencil, MapPin, FileText, TriangleAlert, TreePine, Activity, Building2, Plus, ChevronDown, X, ShieldAlert } from 'lucide-react'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import { StatusBadge, RiskBadge } from '../../components/ui/Badge'
@@ -201,6 +201,15 @@ export default function BuildingDetailPage() {
                     <MapPin size={11} />{building.barangay_name}
                   </span>
                 )}
+                {building.compliance_score && (() => {
+                  const s = building.compliance_score
+                  const styles = { Low: 'bg-green-50 text-green-700', Medium: 'bg-amber-50 text-amber-700', High: 'bg-red-50 text-red-700 border border-red-200' }
+                  return (
+                    <span className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${styles[s.level]}`}>
+                      <ShieldAlert size={11} /> {s.level} Risk ({s.score})
+                    </span>
+                  )
+                })()}
               </div>
             </div>
           </div>
