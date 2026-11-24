@@ -52,9 +52,13 @@ function SelectedPanel({ building, hazard, onClose }) {
   const color = riskHex(current)
   const [lng, lat] = building.geometry?.coordinates || []
   return (
-    <div className="absolute bottom-4 left-4 z-[1000] w-[calc(100%-2rem)] max-w-xs bg-white rounded-lg border border-gray-200 overflow-hidden">
+    <div className="fixed bottom-0 left-0 right-0 z-[1000] bg-white rounded-t-2xl border-t border-gray-200 shadow-xl
+                    lg:absolute lg:bottom-4 lg:left-4 lg:right-auto lg:w-80 lg:rounded-xl lg:border lg:border-gray-200 lg:shadow-lg lg:border-t-0">
+      <div className="flex justify-center pt-2.5 pb-1 lg:hidden">
+        <div className="w-9 h-1 rounded-full bg-gray-300" />
+      </div>
       <div className="h-1" style={{ backgroundColor: color }} />
-      <div className="p-4">
+      <div className="p-4 max-h-[65vh] overflow-y-auto lg:max-h-none">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
             <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: RISK_COLORS[current]?.bg || '#F3F4F6' }}>
@@ -185,9 +189,13 @@ function SitePanel({ site, boundaries, onClose }) {
   const missing = data ? Object.entries(data.hazards).filter(([, h]) => h.status === 'no_data').map(([k]) => k) : []
 
   return (
-    <div className="absolute bottom-4 left-4 z-[1000] w-[calc(100%-2rem)] max-w-xs bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden">
+    <div className="fixed bottom-0 left-0 right-0 z-[1000] bg-white rounded-t-2xl border-t border-gray-200 shadow-xl
+                    lg:absolute lg:bottom-4 lg:left-4 lg:right-auto lg:w-80 lg:rounded-xl lg:border lg:border-gray-200 lg:shadow-lg lg:border-t-0">
+      <div className="flex justify-center pt-2.5 pb-1 lg:hidden">
+        <div className="w-9 h-1 rounded-full bg-gray-300" />
+      </div>
       <div className="h-1.5" style={{ backgroundColor: color }} />
-      <div className="p-4">
+      <div className="p-4 max-h-[65vh] overflow-y-auto lg:max-h-none">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
             <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-gray-100">
@@ -285,147 +293,144 @@ function FilterPanel({
   satellite, setSatellite,
   barangays, riskCounts, shownCount, totalCount, emptyLayers, onReset, loading,
 }) {
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(false)
   const hasFilters = barangayId || riskLevel || hazard !== 'overall'
 
-  return (
-    <div className="absolute top-4 left-4 z-[1000] w-[calc(100%-5rem)] max-w-[272px] rounded-lg border border-gray-200 overflow-hidden bg-white">
-      <button
-        onClick={() => setOpen(o => !o)}
-        className="flex items-center justify-between w-full px-4 py-3 bg-gray-900 transition-colors hover:bg-gray-800"
-        aria-expanded={open}
-      >
-        <span className="flex items-center gap-2.5 text-sm font-medium text-white">
-          <span className="w-7 h-7 rounded-md flex items-center justify-center bg-white/10">
-            <Layers size={14} className="text-gray-300" />
-          </span>
-          Layers &amp; Filters
-        </span>
-        <span className="flex items-center gap-2">
-          {loading
-            ? <Skeleton className="h-3 w-8" />
-            : <span className="text-[11px] text-gray-400 tabular-nums">{shownCount}/{totalCount}</span>}
-          <ChevronDown size={15} className={`text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} />
-        </span>
-      </button>
-
-      {open && (
-        <div className="px-4 pb-4 pt-3 space-y-4 max-h-[calc(100vh-260px)] overflow-y-auto bg-white">
-          {/* Barangay */}
-          <div>
-            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1.5">Barangay</label>
-            <div className="relative">
-              <select
-                className="w-full pl-3 pr-8 py-2 text-xs bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 appearance-none"
-                value={barangayId}
-                onChange={e => setBarangayId(e.target.value)}
-              >
-                <option value="">All barangays</option>
-                {barangays?.map(b => <option key={b.barangay_id} value={b.barangay_id}>{b.barangay_name}</option>)}
-              </select>
-              <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-            </div>
-          </div>
-
-          {/* Hazard selector */}
-          <div>
-            <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1.5">Hazard</div>
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-gray-100" role="radiogroup" aria-label="Hazard">
-              {HAZARDS.map(h => (
-                <button
-                  key={h.key}
-                  role="radio"
-                  aria-checked={hazard === h.key}
-                  onClick={() => setHazard(h.key)}
-                  className={`py-1.5 text-[11px] font-medium rounded-md transition-all ${
-                    hazard === h.key
-                      ? 'bg-white text-blue-700'
-                      : 'text-gray-500 hover:text-gray-700'
-                  }`}
-                >
-                  {h.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Risk level chips */}
-          <div>
-            <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1.5">
-              {hazard === 'overall' ? 'Risk Level' : `${hazard} Risk`}
-            </div>
-            <div className="grid grid-cols-2 gap-1.5">
-              {RISK_LEVELS.map(level => {
-                const active = riskLevel === level
-                const c = RISK_COLORS[level]
-                return (
-                  <button
-                    key={level}
-                    onClick={() => setRiskLevel(active ? '' : level)}
-                    className={`flex items-center gap-1.5 px-2.5 py-2 rounded-lg border text-[11px] font-medium text-left transition-all ${
-                      active ? '' : 'border-gray-200 bg-gray-50 text-gray-600 hover:bg-white'
-                    }`}
-                    style={active ? { backgroundColor: c.bg, borderColor: c.hex, color: c.text } : undefined}
-                    aria-pressed={active}
-                  >
-                    <span className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm" style={{ backgroundColor: c.hex }} />
-                    <span className="flex-1 truncate">{level === 'Moderate-to-High' ? 'Mod–High' : level}</span>
-                    <span className="tabular-nums font-bold opacity-60 text-[10px]">{riskCounts[level] || 0}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Base Map */}
-          <div>
-            <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1.5">Base Map</div>
-            <div className="grid grid-cols-2 gap-1.5">
-              {BASE_MAPS.map(bm => {
-                const active = (bm.key === 'satellite') === satellite
-                return (
-                  <button
-                    key={bm.key}
-                    onClick={() => setSatellite(bm.key === 'satellite')}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-medium transition-all ${
-                      active
-                        ? 'bg-blue-50 border-blue-500 text-blue-700'
-                        : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-white'
-                    }`}
-                    aria-pressed={active}
-                  >
-                    <span className="text-sm">{bm.icon}</span>
-                    {bm.label}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Layers */}
-          <div>
-            <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-2">Hazard Layers</div>
-            <div className="space-y-0.5 bg-gray-50 rounded-lg p-2">
-              <Toggle checked={showFlood} onChange={setShowFlood} label="Flood Hazard"
-                swatch={{ background: '#3B82F6', opacity: 0.7 }} hint={emptyLayers.flood ? 'No dataset loaded' : null} />
-              <Toggle checked={showLandslide} onChange={setShowLandslide} label="Landslide Hazard"
-                swatch={{ background: '#EA580C', opacity: 0.7 }} hint={emptyLayers.landslide ? 'No dataset loaded' : null} />
-              <Toggle checked={showBoundaries} onChange={setShowBoundaries} label="Barangay Boundaries"
-                swatch={{ border: '2px dashed #2563EB' }} hint={emptyLayers.boundaries ? 'No dataset loaded' : null} />
-            </div>
-          </div>
-
-          {hasFilters && (
-            <button
-              onClick={onReset}
-              className="flex items-center justify-center gap-1.5 w-full py-2 text-xs font-medium rounded-lg border border-gray-200 text-gray-600 bg-gray-50 hover:bg-gray-100 transition-colors"
-            >
-              <RotateCcw size={12} /> Reset filters
-            </button>
-          )}
+  const filterBody = (
+    <div className="px-4 pb-6 pt-3 space-y-4">
+      <div>
+        <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1.5">Barangay</label>
+        <div className="relative">
+          <select
+            className="w-full pl-3 pr-8 py-2 text-xs bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 appearance-none"
+            value={barangayId}
+            onChange={e => setBarangayId(e.target.value)}
+          >
+            <option value="">All barangays</option>
+            {barangays?.map(b => <option key={b.barangay_id} value={b.barangay_id}>{b.barangay_name}</option>)}
+          </select>
+          <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
         </div>
+      </div>
+
+      <div>
+        <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1.5">Hazard</div>
+        <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-gray-100" role="radiogroup" aria-label="Hazard">
+          {HAZARDS.map(h => (
+            <button key={h.key} role="radio" aria-checked={hazard === h.key} onClick={() => setHazard(h.key)}
+              className={`py-1.5 text-[11px] font-medium rounded-md transition-all ${hazard === h.key ? 'bg-white text-blue-700' : 'text-gray-500 hover:text-gray-700'}`}>
+              {h.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1.5">
+          {hazard === 'overall' ? 'Risk Level' : `${hazard} Risk`}
+        </div>
+        <div className="grid grid-cols-2 gap-1.5">
+          {RISK_LEVELS.map(level => {
+            const active = riskLevel === level
+            const c = RISK_COLORS[level]
+            return (
+              <button key={level} onClick={() => setRiskLevel(active ? '' : level)}
+                className={`flex items-center gap-1.5 px-2.5 py-2 rounded-lg border text-[11px] font-medium text-left transition-all ${active ? '' : 'border-gray-200 bg-gray-50 text-gray-600 hover:bg-white'}`}
+                style={active ? { backgroundColor: c.bg, borderColor: c.hex, color: c.text } : undefined}
+                aria-pressed={active}>
+                <span className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm" style={{ backgroundColor: c.hex }} />
+                <span className="flex-1 truncate">{level === 'Moderate-to-High' ? 'Mod–High' : level}</span>
+                <span className="tabular-nums font-bold opacity-60 text-[10px]">{riskCounts[level] || 0}</span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      <div>
+        <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1.5">Base Map</div>
+        <div className="grid grid-cols-2 gap-1.5">
+          {BASE_MAPS.map(bm => {
+            const active = (bm.key === 'satellite') === satellite
+            return (
+              <button key={bm.key} onClick={() => setSatellite(bm.key === 'satellite')}
+                className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-medium transition-all ${active ? 'bg-blue-50 border-blue-500 text-blue-700' : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-white'}`}
+                aria-pressed={active}>
+                <span className="text-sm">{bm.icon}</span>
+                {bm.label}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      <div>
+        <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-2">Hazard Layers</div>
+        <div className="space-y-0.5 bg-gray-50 rounded-lg p-2">
+          <Toggle checked={showFlood} onChange={setShowFlood} label="Flood Hazard"
+            swatch={{ background: '#3B82F6', opacity: 0.7 }} hint={emptyLayers.flood ? 'No dataset loaded' : null} />
+          <Toggle checked={showLandslide} onChange={setShowLandslide} label="Landslide Hazard"
+            swatch={{ background: '#EA580C', opacity: 0.7 }} hint={emptyLayers.landslide ? 'No dataset loaded' : null} />
+          <Toggle checked={showBoundaries} onChange={setShowBoundaries} label="Barangay Boundaries"
+            swatch={{ border: '2px dashed #2563EB' }} hint={emptyLayers.boundaries ? 'No dataset loaded' : null} />
+        </div>
+      </div>
+
+      {hasFilters && (
+        <button onClick={onReset}
+          className="flex items-center justify-center gap-1.5 w-full py-2 text-xs font-medium rounded-lg border border-gray-200 text-gray-600 bg-gray-50 hover:bg-gray-100 transition-colors">
+          <RotateCcw size={12} /> Reset filters
+        </button>
       )}
     </div>
+  )
+
+  return (
+    <>
+      {/* Floating trigger button (all screen sizes) */}
+      <div className="absolute top-4 left-4 z-[1000]">
+        <button
+          onClick={() => setOpen(o => !o)}
+          className="flex items-center gap-2 px-3.5 py-2.5 bg-gray-900 hover:bg-gray-800 rounded-xl shadow-lg text-sm font-medium text-white transition-colors"
+          aria-expanded={open}
+        >
+          <Layers size={15} className="text-gray-300" />
+          <span>Layers</span>
+          {!loading && <span className="text-[11px] text-gray-400 tabular-nums">{shownCount}/{totalCount}</span>}
+          <ChevronDown size={13} className={`text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+        </button>
+      </div>
+
+      {/* Mobile: bottom sheet */}
+      {open && (
+        <div className="lg:hidden fixed inset-0 z-[2000]">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
+          <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-2xl shadow-2xl max-h-[82vh] flex flex-col">
+            <div className="flex justify-center pt-3 pb-1">
+              <div className="w-9 h-1 rounded-full bg-gray-300" />
+            </div>
+            <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
+              <div className="flex items-center gap-2 text-sm font-semibold text-gray-800">
+                <Layers size={15} className="text-gray-500" />
+                Layers &amp; Filters
+                {!loading && <span className="text-xs font-normal text-gray-400">{shownCount}/{totalCount}</span>}
+              </div>
+              <button onClick={() => setOpen(false)} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100">
+                <X size={16} />
+              </button>
+            </div>
+            <div className="overflow-y-auto">{filterBody}</div>
+          </div>
+        </div>
+      )}
+
+      {/* Desktop: floating side panel */}
+      {open && (
+        <div className="hidden lg:block absolute top-16 left-4 z-[1000] w-72 rounded-xl border border-gray-200 bg-white shadow-xl overflow-hidden">
+          <div className="max-h-[calc(100vh-200px)] overflow-y-auto">{filterBody}</div>
+        </div>
+      )}
+    </>
   )
 }
 
@@ -479,7 +484,7 @@ export default function MapPage() {
   }, [filteredFeatures, selectedId])
 
   return (
-    <div className="relative -m-6 h-[calc(100%+3rem)] min-h-[480px]">
+    <div className="relative -m-4 sm:-m-6 h-[calc(100%+2rem)] sm:h-[calc(100%+3rem)] min-h-[480px]">
       <MapContainer
         bounds={BOUNDARY_BOUNDS}
         boundsOptions={{ padding: [20, 20] }}
