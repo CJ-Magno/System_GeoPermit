@@ -19,6 +19,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
     // -------------------------------------------------------------------------
     Route::prefix('auth')->name('auth.')->group(function () {
         Route::post('login',           [AuthController::class, 'login'])->middleware('throttle:5,1')->name('login');
+        Route::post('google',          [AuthController::class, 'googleLogin'])->middleware('throttle:10,1')->name('google');
         Route::post('register',        [AuthController::class, 'register'])->name('register');
         Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->name('forgot-password');
 

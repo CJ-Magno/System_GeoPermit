@@ -33,6 +33,10 @@ export const authService = {
     const res = await client.post('/auth/forgot-password', { email })
     return res.data
   },
+  async googleLogin(accessToken) {
+    const res = await client.post('/auth/google', { access_token: accessToken })
+    return res.data
+  },
 
   async updateProfile(data) {
     const res = await client.put('/auth/profile', data)

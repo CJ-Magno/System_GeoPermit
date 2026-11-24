@@ -180,11 +180,11 @@ function PageHeader({ onLogout }) {
   const { title, desc } = pageInfo()
 
   return (
-    <header className="bg-white border-b border-gray-200 px-6 py-3 flex-shrink-0">
+    <header className="bg-white border-b border-gray-200 px-4 sm:px-6 py-3 flex-shrink-0">
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-lg font-semibold text-gray-900 leading-tight">{title}</h1>
-          {desc && <p className="text-xs text-gray-500 mt-0.5">{desc}</p>}
+          <h1 className="text-base sm:text-lg font-semibold text-gray-900 leading-tight">{title}</h1>
+          {desc && <p className="text-xs text-gray-500 mt-0.5 hidden sm:block">{desc}</p>}
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
           <NotificationBell />
@@ -268,7 +268,7 @@ export default function AppLayout() {
 
         <PageHeader onLogout={openLogout} />
 
-        <main className="flex-1 overflow-y-auto p-6 bg-gray-50 isolate">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 bg-gray-50 isolate">
           <ErrorBoundary>
             <Suspense fallback={<div className="flex items-center justify-center min-h-[200px]"><div className="w-6 h-6 rounded-full border-2 border-blue-600 border-t-transparent animate-spin" /></div>}>
               <Outlet />

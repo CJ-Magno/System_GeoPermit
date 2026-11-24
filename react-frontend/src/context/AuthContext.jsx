@@ -34,6 +34,12 @@ export function AuthProvider({ children }) {
     setUser(null)
   }
 
+  const loginWithData = (data) => {
+    localStorage.setItem('geopermit_token', data.token)
+    localStorage.setItem('geopermit_user', JSON.stringify(data.user))
+    setUser(data.user)
+  }
+
   const refreshUser = (updatedUser) => {
     const merged = { ...user, ...updatedUser }
     localStorage.setItem('geopermit_user', JSON.stringify(merged))
@@ -48,7 +54,7 @@ export function AuthProvider({ children }) {
   const canAddBuilding = isAdmin
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, refreshUser, isAdmin, isPersonnel, isManagement, canEdit, canAddBuilding }}>
+    <AuthContext.Provider value={{ user, loading, login, loginWithData, logout, refreshUser, isAdmin, isPersonnel, isManagement, canEdit, canAddBuilding }}>
       {children}
     </AuthContext.Provider>
   )

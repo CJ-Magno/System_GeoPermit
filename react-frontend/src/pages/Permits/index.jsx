@@ -84,10 +84,10 @@ export default function PermitsPage() {
         </div>
       ),
     },
-    { key: 'permit_type',   label: 'Type',       render: r => <span className="text-sm text-gray-600">{r.permit_type || '—'}</span> },
+    { key: 'permit_type',   label: 'Type',       className: 'hidden sm:table-cell', render: r => <span className="text-sm text-gray-600">{r.permit_type || '—'}</span> },
     { key: 'permit_status', label: 'Status',      render: r => <StatusBadge status={r.permit_status} /> },
-    { key: 'issue_date',    label: 'Issue Date',  render: r => <span className="text-sm text-gray-600">{formatDate(r.issue_date)}</span> },
-    { key: 'expiry_date',   label: 'Expiry Date', render: r => <span className="text-sm text-gray-600">{formatDate(r.expiry_date)}</span> },
+    { key: 'issue_date',    label: 'Issue Date',  className: 'hidden md:table-cell', render: r => <span className="text-sm text-gray-600">{formatDate(r.issue_date)}</span> },
+    { key: 'expiry_date',   label: 'Expiry Date', className: 'hidden md:table-cell', render: r => <span className="text-sm text-gray-600">{formatDate(r.expiry_date)}</span> },
     {
       key: 'actions', label: '',
       render: r => (

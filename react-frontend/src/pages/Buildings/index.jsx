@@ -84,10 +84,11 @@ export default function BuildingsPage() {
         </span>
       ),
     },
-    { key: 'building_type', label: 'Type', render: r => <span className="text-sm text-gray-600">{r.building_type || '—'}</span> },
+    { key: 'building_type', label: 'Type', className: 'hidden sm:table-cell', render: r => <span className="text-sm text-gray-600">{r.building_type || '—'}</span> },
     {
       key: 'ownership_type',
       label: 'Ownership',
+      className: 'hidden md:table-cell',
       render: r => r.ownership_type
         ? <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${r.ownership_type === 'Public' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{r.ownership_type}</span>
         : <span className="text-gray-300">—</span>,
@@ -95,6 +96,7 @@ export default function BuildingsPage() {
     {
       key: 'coords',
       label: 'Coordinates',
+      className: 'hidden lg:table-cell',
       render: r => r.latitude
         ? <span className="text-xs text-gray-500 font-mono">{Number(r.latitude).toFixed(4)}, {Number(r.longitude).toFixed(4)}</span>
         : <span className="text-gray-300">—</span>,

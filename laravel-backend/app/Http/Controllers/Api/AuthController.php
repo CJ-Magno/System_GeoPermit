@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\Rule;
 
 class AuthController extends Controller
@@ -109,6 +110,47 @@ class AuthController extends Controller
         ]);
 
         return $this->success(null, 'Account request submitted. An administrator must activate your account before you can sign in.');
+    }
+
+    public function googleLogin(Request $request): JsonResponse
+    {
+        $request->validate(['access_token' => 'required|string']);
+
+        $response = Http::get('https://www.googleapis.com/oauth2/v3/userinfo', [
+            'access_token' => $request->access_token,
+        ]);
+
+        if (! $response->successful()) {
+            return $this->unauthorized('Google sign-in failed. Please try again.');
+        }
+
+        $info = $response->json();
+
+        if (empty($info['email']) || ! ($info['email_verified'] ?? false)) {
+            return $this->unauthorized('Google account email is not verified.');
+        }
+
+        $user = User::where('email', $info['email'])->first();
+
+        if (! $user) {
+            return $this->error('No GeoPermit account found for this Google account. Please register first or contact your administrator.', 404);
+        }
+
+        if (! $user->is_active) {
+            return $this->forbidden('Your account is inactive. Please contact an administrator.');
+        }
+
+        $token = $user->createToken('api-token', $this->tokenAbilities($user))->plainTextToken;
+
+        BuildingActivityLog::write($user->user_id, 'auth_login', [
+            'entity_type' => 'auth',
+            'description' => $user->role_name . ' signed in via Google',
+        ]);
+
+        return $this->success([
+            'token' => $token,
+            'user'  => new UserResource($user),
+        ], 'Login successful.');
     }
 
     public function forgotPassword(Request $request): JsonResponse
