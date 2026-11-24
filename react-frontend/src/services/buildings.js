@@ -68,6 +68,14 @@ export const buildingService = {
     const res = await client.post(`/buildings/${buildingId}/landscape/import`, { features })
     return res.data
   },
+  async predictHazardKnn(latitude, longitude) {
+    const res = await client.get('/buildings/predict-hazard', { params: { latitude, longitude } })
+    return res.data
+  },
+  async importHazardAssessments(buildingId, assessments) {
+    const res = await client.post(`/buildings/${buildingId}/hazard/import`, { assessments })
+    return res.data
+  },
   async addLandscapeFeature(buildingId, data) {
     const res = await client.post(`/buildings/${buildingId}/landscape`, data)
     return res.data

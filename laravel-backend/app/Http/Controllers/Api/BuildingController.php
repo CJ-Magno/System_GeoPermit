@@ -258,6 +258,112 @@ class BuildingController extends Controller
         return $this->success($created, count($created) . ' feature(s) saved.');
     }
 
+    public function predictHazardKnn(Request $request): JsonResponse
+    {
+        $request->validate([
+            'latitude'  => 'required|numeric|between:-90,90',
+            'longitude' => 'required|numeric|between:-180,180',
+        ]);
+
+        $lat = (float) $request->latitude;
+        $lng = (float) $request->longitude;
+
+        $buildings = Building::with('hazardAssessments.hazardType')
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->whereHas('hazardAssessments')
+            ->get();
+
+        if ($buildings->isEmpty()) {
+            return $this->success(['predictions' => [], 'source' => 'knn', 'neighbors_used' => 0, 'avg_distance_m' => 0]);
+        }
+
+        $withDistance = $buildings->map(fn ($b) => [
+            'building'   => $b,
+            'distance_m' => $this->haversine($lat, $lng, (float) $b->latitude, (float) $b->longitude),
+        ])->sortBy('distance_m');
+
+        $neighbors = $withDistance->take(5)->values();
+
+        $hazardVotes = [];
+        foreach ($neighbors as $n) {
+            $weight = 1 / max(1.0, $n['distance_m']);
+            foreach ($n['building']->hazardAssessments as $a) {
+                $typeId   = $a->hazard_type_id;
+                $typeName = $a->hazardType?->hazard_name ?? "Type {$typeId}";
+                if (! isset($hazardVotes[$typeId])) {
+                    $hazardVotes[$typeId] = ['name' => $typeName, 'votes' => []];
+                }
+                $level = $a->hazard_level;
+                $hazardVotes[$typeId]['votes'][$level] = ($hazardVotes[$typeId]['votes'][$level] ?? 0.0) + $weight;
+            }
+        }
+
+        $predictions = [];
+        $avgDist     = round($neighbors->avg('distance_m'));
+        $note        = sprintf('KNN prediction — based on %d nearest building(s), avg %.0f m away.', $neighbors->count(), $avgDist);
+
+        foreach ($hazardVotes as $typeId => $data) {
+            arsort($data['votes']);
+            $winnerLevel = array_key_first($data['votes']);
+            $total       = array_sum($data['votes']);
+            $predictions[] = [
+                'hazard_type_id'   => $typeId,
+                'hazard_type'      => $data['name'],
+                'hazard_level'     => $winnerLevel,
+                'confidence'       => $total > 0 ? round(reset($data['votes']) / $total * 100) : 0,
+                'dataset_name'     => 'KNN Prediction (ML)',
+                'assessment_notes' => $note,
+            ];
+        }
+
+        return $this->success([
+            'predictions'    => $predictions,
+            'source'         => 'knn',
+            'neighbors_used' => $neighbors->count(),
+            'avg_distance_m' => $avgDist,
+        ]);
+    }
+
+    public function importHazardAssessments(Request $request, Building $building): JsonResponse
+    {
+        if ($request->user()->isPersonnel()) {
+            return $this->forbidden('Personnel accounts cannot modify building records.');
+        }
+
+        $data = $request->validate([
+            'assessments'                    => 'required|array',
+            'assessments.*.hazard_type_id'   => 'required|integer|exists:hazard_types,hazard_type_id',
+            'assessments.*.hazard_level'     => 'required|string|max:50',
+            'assessments.*.dataset_name'     => 'nullable|string|max:255',
+            'assessments.*.assessment_date'  => 'nullable|date',
+            'assessments.*.assessment_notes' => 'nullable|string|max:1000',
+        ]);
+
+        foreach ($data['assessments'] as $a) {
+            BuildingHazardAssessment::updateOrCreate(
+                ['building_id' => $building->building_id, 'hazard_type_id' => $a['hazard_type_id']],
+                [
+                    'hazard_level'     => $a['hazard_level'],
+                    'dataset_name'     => $a['dataset_name'] ?? 'KNN Prediction (ML)',
+                    'assessment_date'  => $a['assessment_date'] ?? now()->toDateString(),
+                    'assessment_notes' => $a['assessment_notes'] ?? null,
+                ]
+            );
+        }
+
+        return $this->success(null, count($data['assessments']) . ' hazard assessment(s) saved.');
+    }
+
+    private function haversine(float $lat1, float $lng1, float $lat2, float $lng2): float
+    {
+        $R    = 6371000.0;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLng = deg2rad($lng2 - $lng1);
+        $a    = sin($dLat / 2) ** 2 + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLng / 2) ** 2;
+        return $R * 2 * atan2(sqrt($a), sqrt(1 - $a));
+    }
+
     public function geojson(): JsonResponse
     {
         $buildings = Building::with(['barangay', 'buildingType', 'buildingStatus', 'hazardAssessments.hazardType'])

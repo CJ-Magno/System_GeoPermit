@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Pencil, MapPin, FileText, TriangleAlert, TreePine, Activity, Building2, Plus, ChevronDown, X, ShieldAlert } from 'lucide-react'
+import { Pencil, MapPin, FileText, TriangleAlert, TreePine, Activity, Building2, Plus, ChevronDown, X, ShieldAlert, Sparkles, CheckCircle } from 'lucide-react'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import { StatusBadge, RiskBadge } from '../../components/ui/Badge'
@@ -162,6 +162,24 @@ export default function BuildingDetailPage() {
       toast({ message: count ? `${count} landscape feature(s) detected.` : 'No features found nearby.' })
     },
     onError: () => toast({ message: 'Detection failed. No coordinates set.', type: 'error' }),
+  })
+
+  const [hazardPrediction, setHazardPrediction] = useState(null)
+
+  const predictHazardMutation = useMutation({
+    mutationFn: () => buildingService.predictHazardKnn(building.latitude, building.longitude),
+    onSuccess: (data) => setHazardPrediction(data),
+    onError: () => toast({ message: 'Prediction failed. Try again later.', type: 'error' }),
+  })
+
+  const applyHazardMutation = useMutation({
+    mutationFn: (assessments) => buildingService.importHazardAssessments(id, assessments),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['building', id] })
+      setHazardPrediction(null)
+      toast({ message: 'Hazard assessments saved.' })
+    },
+    onError: () => toast({ message: 'Failed to save assessments.', type: 'error' }),
   })
 
   // Live permits query — always fresh, independent of building cache
@@ -338,9 +356,69 @@ export default function BuildingDetailPage() {
 
       {tab === 'hazard' && (
         <Card title="Hazard Exposure Assessment">
-          <p className="text-xs text-gray-500 mb-4 pb-4 border-b border-gray-100">
-            Based on available mapped data from PAGASA and MGB. This is not a structural safety assessment.
-          </p>
+          <div className="flex items-center justify-between mb-4 pb-4 border-b border-gray-100">
+            <p className="text-xs text-gray-500">
+              Based on PAGASA/MGB data and ML prediction. Not a structural safety assessment.
+            </p>
+            {building.latitude && (
+              <button
+                onClick={() => { setHazardPrediction(null); predictHazardMutation.mutate() }}
+                disabled={predictHazardMutation.isPending}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 disabled:opacity-50 transition-colors flex-shrink-0 ml-3"
+              >
+                <Sparkles size={12} />
+                {predictHazardMutation.isPending ? 'Predicting…' : 'Predict with ML'}
+              </button>
+            )}
+          </div>
+
+          {/* ML Prediction result */}
+          {hazardPrediction && hazardPrediction.predictions?.length > 0 && (
+            <div className="mb-4 p-4 bg-blue-50 rounded-xl border border-blue-100">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <Sparkles size={14} className="text-blue-600" />
+                  <span className="text-xs font-semibold text-blue-800">
+                    ML Prediction — KNN ({hazardPrediction.neighbors_used} neighbors, avg {hazardPrediction.avg_distance_m} m)
+                  </span>
+                </div>
+                {canEdit && (
+                  <button
+                    onClick={() => applyHazardMutation.mutate(hazardPrediction.predictions.map(p => ({
+                      hazard_type_id:   p.hazard_type_id,
+                      hazard_level:     p.hazard_level,
+                      dataset_name:     p.dataset_name,
+                      assessment_notes: p.assessment_notes,
+                    })))}
+                    disabled={applyHazardMutation.isPending}
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-700 text-white hover:bg-blue-800 disabled:opacity-50 transition-colors"
+                  >
+                    <CheckCircle size={12} />
+                    {applyHazardMutation.isPending ? 'Saving…' : 'Apply Prediction'}
+                  </button>
+                )}
+              </div>
+              <div className="space-y-2">
+                {hazardPrediction.predictions.map((p, i) => (
+                  <div key={i} className="flex items-center justify-between p-3 bg-white rounded-lg border border-blue-100">
+                    <div>
+                      <div className="text-sm font-medium text-gray-800">{p.hazard_type}</div>
+                      <div className="text-xs text-gray-400 mt-0.5">{p.confidence}% confidence</div>
+                    </div>
+                    <RiskBadge level={p.hazard_level} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {hazardPrediction && hazardPrediction.predictions?.length === 0 && (
+            <div className="mb-4 p-3 bg-amber-50 rounded-lg border border-amber-100 text-xs text-amber-700">
+              No nearby buildings with hazard data found. Add hazard data to other buildings first to enable KNN prediction.
+            </div>
+          )}
+
+          {/* Existing assessments */}
           {building.hazard_assessments?.length ? (
             <div className="space-y-3">
               {building.hazard_assessments.map(h => (
@@ -357,7 +435,11 @@ export default function BuildingDetailPage() {
           ) : (
             <div className="text-center py-8">
               <TriangleAlert size={32} className="text-gray-300 mx-auto mb-2" />
-              <p className="text-sm text-gray-400">No hazard assessment data available for this building.</p>
+              <p className="text-sm text-gray-400">
+                {building.latitude
+                  ? 'No hazard assessment data yet. Click "Predict with ML" to generate one.'
+                  : 'No hazard assessment data. Add coordinates on the Location tab to enable ML prediction.'}
+              </p>
             </div>
           )}
         </Card>

@@ -59,14 +59,16 @@ Route::prefix('v1')->name('v1.')->group(function () {
         // -------------------------------------------------------------------------
         // Buildings — geojson BEFORE {building}
         // -------------------------------------------------------------------------
-        Route::get('buildings/geojson',      [BuildingController::class, 'geojson'])->name('buildings.geojson');
+        Route::get('buildings/geojson',         [BuildingController::class, 'geojson'])->name('buildings.geojson');
+        Route::get('buildings/predict-hazard',  [BuildingController::class, 'predictHazardKnn'])->name('buildings.predict-hazard');
         Route::get('buildings',              [BuildingController::class, 'index'])->name('buildings.index');
         Route::post('buildings',             [BuildingController::class, 'store'])->name('buildings.store');
         Route::get('buildings/{building}',   [BuildingController::class, 'show'])->name('buildings.show');
         Route::put('buildings/{building}',   [BuildingController::class, 'update'])->name('buildings.update');
         Route::delete('buildings/{building}',[BuildingController::class, 'destroy'])->name('buildings.destroy');
 
-        Route::post('buildings/{building}/landscape/import',          [BuildingController::class, 'importLandscape'])->name('buildings.landscape.import');
+        Route::post('buildings/{building}/landscape/import',           [BuildingController::class, 'importLandscape'])->name('buildings.landscape.import');
+        Route::post('buildings/{building}/hazard/import',             [BuildingController::class, 'importHazardAssessments'])->name('buildings.hazard.import');
         Route::post('buildings/{building}/landscape',               [BuildingController::class, 'storeLandscape'])->name('buildings.landscape.store');
         Route::delete('buildings/{building}/landscape/{feature}',   [BuildingController::class, 'destroyLandscape'])->name('buildings.landscape.destroy');
 
